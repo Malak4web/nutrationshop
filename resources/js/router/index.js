@@ -12,7 +12,6 @@ import StackBuilderPage from '../pages/StackBuilderPage.vue';
 import TrackOrderPage from '../pages/TrackOrderPage.vue';
 import WishlistPage from '../pages/WishlistPage.vue';
 import AboutContactPage from '../pages/AboutContactPage.vue';
-import AdminPage from '../pages/AdminPage.vue';
 
 const routes = [
     { path: '/', alias: ['/ar', '/ar/'], name: 'home', component: HomePage, meta: { title: 'NUTRITION SHOP — Strength Starts Here | Original Supplements Egypt' } },
@@ -32,7 +31,7 @@ const routes = [
     {
         path: '/admin',
         name: 'admin',
-        component: AdminPage,
+        component: () => import('../pages/AdminPage.vue'),
         meta: { layout: 'admin', title: 'Admin Portal — NUTRITION SHOP' },
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

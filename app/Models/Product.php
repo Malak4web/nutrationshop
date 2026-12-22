@@ -70,13 +70,29 @@ class Product extends Model
 
     public function getDisplayImageAttribute(): ?string
     {
-        if ($this->primary_image && str_starts_with($this->primary_image, '/images/') && file_exists(public_path(ltrim($this->primary_image, '/')))) {
-            return $this->primary_image;
+        if ($this->primary_image) {
+            if (str_starts_with($this->primary_image, '/images/') || str_starts_with($this->primary_image, '/storage/')) {
+                if (file_exists(public_path(ltrim($this->primary_image, '/')))) {
+                    return $this->primary_image;
+                }
+            } elseif (str_starts_with($this->primary_image, 'http://') || str_starts_with($this->primary_image, 'https://')) {
+                return $this->primary_image;
+            }
         }
 
         $gallery = $this->gallery ?? [];
+        $first = $gallery[0] ?? null;
 
-        return $gallery[0] ?? $this->primary_image;
+        if (is_array($first)) {
+            $local = $first['local'] ?? null;
+            if ($local && file_exists(public_path(ltrim($local, '/')))) {
+                return $local;
+            }
+
+            return $first['remote'] ?? $this->primary_image;
+        }
+
+        return is_string($first) ? $first : $this->primary_image;
     }
 
     public function getDisplayGalleryAttribute(): array

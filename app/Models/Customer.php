@@ -15,7 +15,10 @@ class Customer extends Model
         'governorate',
         'city',
         'address',
+        'notes',
+        'tags',
         'is_registered',
+        'source',
         'orders_count',
         'total_spent',
         'last_order_at',
@@ -23,6 +26,7 @@ class Customer extends Model
 
     protected $casts = [
         'is_registered' => 'boolean',
+        'tags' => 'array',
         'total_spent' => 'float',
         'last_order_at' => 'datetime',
     ];

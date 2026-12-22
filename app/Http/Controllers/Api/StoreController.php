@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\StoreSetting;
 use App\Models\Subscriber;
 use App\Support\SeoKnowledge;
 use Illuminate\Http\JsonResponse;
@@ -40,19 +41,22 @@ class StoreController extends Controller
             ? $logoLocal
             : 'https://nutritionshop4me.com/wp-content/uploads/2026/05/Untitled-1.png';
 
+        $settings = StoreSetting::allResolved();
+
         return response()->json([
             'store' => [
-                'name' => 'NUTRITION SHOP',
-                'tagline' => 'Strength Starts Here',
-                'tagline_ar' => 'القوة تبدأ من هنا',
-                'phone' => '+20 122 828 8658',
-                'whatsapp' => '201228288658',
-                'currency' => 'EGP',
+                'name' => $settings['store_name'],
+                'tagline' => $settings['tagline'],
+                'tagline_ar' => $settings['tagline_ar'],
+                'phone' => $settings['phone'],
+                'whatsapp' => $settings['whatsapp'],
+                'currency' => $settings['currency'],
                 'logo' => $logoUrl,
-                'free_shipping_threshold' => 2500,
-                'free_shaker_threshold' => 3500,
-                'flat_shipping_fee' => 75,
-                'shipping_badge' => 'All Egypt Fast Shipping',
+                'free_shipping_threshold' => (float) $settings['free_shipping_threshold'],
+                'free_shaker_threshold' => (float) $settings['free_shaker_threshold'],
+                'flat_shipping_fee' => (float) $settings['flat_shipping_fee'],
+                'shipping_badge' => $settings['shipping_badge'],
+                'announcement_bar' => $settings['announcement_bar'],
             ],
             'categories' => $categories,
             'products' => $products,
@@ -357,6 +361,20 @@ class StoreController extends Controller
             return response()->json([
                 'valid' => false,
                 'message' => 'Invalid or expired promo code.',
+            ], 422);
+        }
+
+        if ($coupon->expires_at && $coupon->expires_at->isPast()) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'This promo code has expired.',
+            ], 422);
+        }
+
+        if ($coupon->max_uses && $coupon->used_count >= $coupon->max_uses) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'This promo code has reached its usage limit.',
             ], 422);
         }
 

@@ -7,6 +7,7 @@ use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\StoreSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,18 +72,29 @@ class OrderController extends Controller
                     ->where('is_active', true)
                     ->first();
 
-                if ($coupon && $subtotal >= $coupon->min_order_amount) {
+                $couponValid = $coupon
+                    && $subtotal >= $coupon->min_order_amount
+                    && (! $coupon->expires_at || ! $coupon->expires_at->isPast())
+                    && (! $coupon->max_uses || $coupon->used_count < $coupon->max_uses);
+
+                if ($couponValid) {
                     $appliedCode = $coupon->code;
                     $discountAmount = $coupon->type === 'percent'
                         ? round($subtotal * ($coupon->value / 100), 2)
                         : min($coupon->value, $subtotal);
+                    $coupon->increment('used_count');
                 }
             }
 
+            $settings = StoreSetting::allResolved();
+            $freeShippingThreshold = (float) $settings['free_shipping_threshold'];
+            $freeShakerThreshold = (float) $settings['free_shaker_threshold'];
+            $flatShippingFee = (float) $settings['flat_shipping_fee'];
+
             $afterDiscount = max(0, $subtotal - $discountAmount);
-            $shippingFee = $afterDiscount >= 2500 ? 0 : 75;
+            $shippingFee = $afterDiscount >= $freeShippingThreshold ? 0 : $flatShippingFee;
             $total = round($afterDiscount + $shippingFee, 2);
-            $freeShaker = $afterDiscount >= 3500;
+            $freeShaker = $afterDiscount >= $freeShakerThreshold;
 
             // Create or update customer profile in MySQL
             $customer = Customer::query()
