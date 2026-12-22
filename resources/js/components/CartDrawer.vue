@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import {
     X,
     ShoppingBag,
@@ -45,6 +45,16 @@ const step = ref('cart'); // 'cart' | 'checkout' | 'success'
 const promoInput = ref('');
 const submitting = ref(false);
 const confirmedOrder = ref(null);
+
+watch(
+    () => state.cartOpen,
+    (isOpen) => {
+        if (isOpen && state.cartInitialStep === 'checkout' && state.cart.length > 0) {
+            step.value = 'checkout';
+            state.cartInitialStep = 'cart';
+        }
+    }
+);
 const confirmedAdminWaUrl = ref('');
 const confirmedWaAutoSent = ref(false);
 const proofUploading = ref(false);

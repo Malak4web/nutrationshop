@@ -401,6 +401,12 @@ class SeoController extends Controller
                 'desc_en' => 'Choose your fitness goal and build a 3-product supplement stack with automatic 10% bundle savings and free express shipping across Egypt.',
                 'desc_ar' => 'اختر هدفك الرياضي وصمّم كورس مكملات متكامل من 3 منتجات أصلية بخصم 10% فوري وشحن مجاني لكل محافظات مصر.',
             ],
+            '/calculator' => [
+                'title_en' => 'Daily Protein, Calorie & Creatine Calculator (Egypt 2026) | NUTRITION SHOP',
+                'title_ar' => 'حاسبة البروتين والسعرات والكرياتين اليومية مجاناً | NUTRITION SHOP مصر',
+                'desc_en' => 'Calculate your exact daily protein grams, calories, creatine dose, and water intake using ISSN sports nutrition formulas — plus get your personalized Egypt supplement stack with 10% off.',
+                'desc_ar' => 'احسب احتياجك اليومي من البروتين (جرام/يوم)، السعرات، جرعة الكرياتين، والماء حسب وزنك وهدفك الرياضي مجاناً مع ترشيح الكورس الأصلي الأنسب بخصم 10% في مصر.',
+            ],
             '/track-order' => [
                 'title_en' => 'Track Your Order | NUTRITION SHOP Egypt',
                 'title_ar' => 'تتبع طلبك | NUTRITION SHOP مصر',
@@ -486,6 +492,37 @@ class SeoController extends Controller
             ],
         ];
 
+        $schemas = [$storeSchema, $webSiteSchema];
+        if ($logicalPath === '/calculator') {
+            $schemas[] = [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebApplication',
+                'name' => $isAr ? 'حاسبة البروتين والسعرات والكرياتين اليومية' : 'Daily Protein, Calorie & Creatine Calculator',
+                'url' => $baseUrl.($rawPath === '/' ? '/' : $rawPath),
+                'applicationCategory' => 'HealthApplication',
+                'operatingSystem' => 'All',
+                'offers' => [
+                    '@type' => 'Offer',
+                    'price' => '0',
+                    'priceCurrency' => 'EGP',
+                ],
+            ];
+            $schemas[] = $this->buildFaqSchema([
+                [
+                    'q_en' => 'How much protein do I need per day to build muscle?',
+                    'a_en' => 'Active gym-goers need 1.6g to 2.2g of protein per kg of body weight daily according to ISSN guidelines (2.2g/kg while cutting, 2.0g/kg for lean muscle gain).',
+                    'q_ar' => 'كم جرام بروتين أحتاج يومياً لبناء العضلات؟',
+                    'a_ar' => 'يحتاج الرياضي من 1.6 إلى 2.2 جرام بروتين لكل كيلوجرام من وزن الجسم يومياً (2.2 جم/كجم أثناء التنشيف و2.0 جم/كجم لبناء العضل الصافي).',
+                ],
+                [
+                    'q_en' => 'What is the daily dose of Creatine Monohydrate?',
+                    'a_en' => '5g of Creatine Monohydrate every day (including rest days) with 3–4L of water daily. No loading phase is required.',
+                    'q_ar' => 'ما هي جرعة الكرياتين اليومية الصحيحة؟',
+                    'a_ar' => '5 جرام كرياتين مونوهيدرات يومياً مع شرب 3–4 لتر ماء بدون الحاجة لفترة تحميل.',
+                ],
+            ], $isAr);
+        }
+
         $ssrHtml = $this->buildCoreSsrHtml($logicalPath, $title, $desc, $isAr, $prefix);
 
         return response()->view('app', [
@@ -500,7 +537,7 @@ class SeoController extends Controller
                 'og_type' => 'website',
                 'og_image' => $baseUrl.'/images/studio/banner-flagship-stack.jpg',
                 'preload_image' => '/images/studio/banner-flagship-stack.jpg',
-                'schemas' => [$storeSchema, $webSiteSchema],
+                'schemas' => $schemas,
                 'ssr_heading' => $title,
                 'ssr_body' => $desc,
                 'ssr_html' => $ssrHtml,
@@ -510,7 +547,10 @@ class SeoController extends Controller
 
     private function buildCoreSsrHtml(string $logicalPath, string $title, string $desc, bool $isAr, string $prefix): string
     {
-        $categories = Category::query()->orderBy('sort_order')->get();
+        $categories = Category::query()
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
+            ->orderBy('sort_order')
+            ->get();
         $products = Product::query()
             ->where('is_active', true)
             ->orderByDesc('is_bestseller')
@@ -533,6 +573,17 @@ class SeoController extends Controller
                 .'<p><strong>Return Method &amp; Shipping Fees:</strong> Free return pickup by courier anywhere in Egypt (0 EGP return shipping fee and 0 EGP restocking fee). To request a return or exchange, contact our customer care team via phone or WhatsApp at +20 122 828 8658 with your order number.</p>'
                 .'<p><strong>Refund Processing:</strong> Once the returned item is received and inspected, approved full refunds are processed within 3–5 business days via InstaPay, Vodafone Cash, or cash upon courier exchange.</p>'
                 .'<p dir="rtl"><strong>ملخص السياسة بالعربية:</strong> نقبل الاسترجاع والاستبدال خلال 14 يوماً من تاريخ الاستلام لجميع المنتجات (المعيبة وغير المعيبة المختومة بختم المصنع) مجاناً عبر مندوب الشحن بدون أي رسوم إعادة تخزين، ويتم رد المبلغ كاملاً خلال 3–5 أيام عمل عبر إنستاباي أو فودافون كاش أو نقداً عند الاستبدال. للتواصل: +20 122 828 8658.</p>'
+                .'</section>';
+        }
+
+        if ($logicalPath === '/calculator') {
+            $html[] = '<section style="margin-top:20px;">'
+                .'<h2>'.($isAr ? 'دليل حساب البروتين والكرياتين والسعرات اليومية (ISSN)' : 'Daily Protein, Calorie & Creatine Guidelines (ISSN)').'</h2>'
+                .'<ul>'
+                .'<li><strong>Fat Loss / Cutting (التنشيف):</strong> 2.2g protein per kg body weight · -450 kcal deficit · Whey Isolate + 5g Creatine Monohydrate</li>'
+                .'<li><strong>Lean Muscle Gain (بناء عضل صافي):</strong> 2.0g protein per kg body weight · +250 kcal surplus · Whey Protein + 5g Creatine Monohydrate</li>'
+                .'<li><strong>Mass &amp; Bulking (تضخيم وزيادة وزن):</strong> 1.8g protein per kg body weight · +500 kcal surplus · Mass Gainer + 5g Creatine Monohydrate</li>'
+                .'</ul>'
                 .'</section>';
         }
 
@@ -847,7 +898,9 @@ class SeoController extends Controller
             ? "أفضل {$nameAr} أصلي في مصر بالأسعار 2026 | NUTRITION SHOP"
             : "{$category->name} ({$nameAr}) in Egypt — Best EGP Prices | NUTRITION SHOP";
 
-        return response()->view('app', [
+        $isEmptyCategory = $category->products->isEmpty();
+
+        $response = response()->view('app', [
             'seo' => [
                 'lang' => $isAr ? 'ar' : 'en',
                 'dir' => $isAr ? 'rtl' : 'ltr',
@@ -855,7 +908,7 @@ class SeoController extends Controller
                 'description' => mb_substr($desc, 0, 160),
                 'canonical' => $url,
                 'alternates' => $this->buildAlternates($baseUrl, "/categories/{$category->slug}"),
-                'robots' => 'index, follow, max-image-preview:large, max-snippet:-1',
+                'robots' => $isEmptyCategory ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1',
                 'og_type' => 'website',
                 'og_image' => $img,
                 'schemas' => [$itemList, $breadcrumbs, $faqSchema],
@@ -864,6 +917,10 @@ class SeoController extends Controller
                 'ssr_html' => $ssrHtml,
             ],
         ], 200);
+
+        return $isEmptyCategory
+            ? $response->header('X-Robots-Tag', 'noindex, follow')
+            : $response;
     }
 
     private function renderBrandsIndexView(string $baseUrl, bool $isAr = false): Response
@@ -1153,7 +1210,10 @@ class SeoController extends Controller
     public function llmsTxt(Request $request): Response
     {
         $baseUrl = $this->baseUrl($request);
-        $categories = Category::query()->orderBy('sort_order')->get();
+        $categories = Category::query()
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
+            ->orderBy('sort_order')
+            ->get();
         $brands = SeoKnowledge::allBrands();
         $guides = SeoKnowledge::guides();
         $productCount = Product::query()->where('is_active', true)->count();
@@ -1182,6 +1242,7 @@ class SeoController extends Controller
             "- [All Categories]({$baseUrl}/categories)",
             "- [All Authentic Brands]({$baseUrl}/brands)",
             "- [Egypt Buying Guides & Comparisons]({$baseUrl}/guides)",
+            "- [Daily Protein, Calorie & Creatine Calculator]({$baseUrl}/calculator)",
             "- [Custom Supplement Stack Builder (-10%)]({$baseUrl}/stack-builder)",
             "- [Support & Authenticity Guarantee]({$baseUrl}/contact)",
             "- [14-Day Return, Exchange & Refund Policy]({$baseUrl}/return-policy)",
@@ -1334,7 +1395,10 @@ class SeoController extends Controller
     public function sitemap(Request $request): Response
     {
         $baseUrl = $this->baseUrl($request);
-        $categories = Category::query()->orderBy('sort_order')->get();
+        $categories = Category::query()
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
+            ->orderBy('sort_order')
+            ->get();
         $products = Product::query()->where('is_active', true)->orderByDesc('updated_at')->get();
         $brands = SeoKnowledge::allBrands();
         $guides = SeoKnowledge::guides();
@@ -1371,6 +1435,7 @@ class SeoController extends Controller
             ['loc' => '/categories', 'priority' => '0.9', 'freq' => 'weekly'],
             ['loc' => '/brands', 'priority' => '0.85', 'freq' => 'weekly'],
             ['loc' => '/guides', 'priority' => '0.9', 'freq' => 'weekly'],
+            ['loc' => '/calculator', 'priority' => '0.9', 'freq' => 'monthly'],
             ['loc' => '/stack-builder', 'priority' => '0.8', 'freq' => 'weekly'],
             ['loc' => '/track-order', 'priority' => '0.6', 'freq' => 'monthly'],
             ['loc' => '/contact', 'priority' => '0.7', 'freq' => 'monthly'],

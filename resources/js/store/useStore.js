@@ -71,6 +71,7 @@ const state = reactive({
     appliedCoupon: null,
     couponDiscount: 0,
     cartOpen: false,
+    cartInitialStep: 'cart',
     compareOpen: false,
     activeProduct: null,
     toasts: [],
@@ -178,6 +179,21 @@ export function useStore() {
         if (openDrawer) {
             state.cartOpen = true;
         }
+    };
+
+    const buyNow = (product, qty = 1, selectedOptions = null) => {
+        addToCart(product, qty, false, selectedOptions);
+        state.cartInitialStep = 'checkout';
+        state.cartOpen = true;
+    };
+
+    const localizedPath = (path) => {
+        const clean = path.startsWith('/') ? path : `/${path}`;
+        if (state.lang === 'ar') {
+            if (clean === '/ar' || clean.startsWith('/ar/')) return clean;
+            return clean === '/' ? '/ar' : `/ar${clean}`;
+        }
+        return clean.replace(/^\/ar(?=\/|$)/, '') || '/';
     };
 
     const addStackToCart = async (items) => {
@@ -362,6 +378,8 @@ export function useStore() {
         notify,
         bootstrap,
         addToCart,
+        buyNow,
+        localizedPath,
         addStackToCart,
         updateQty,
         removeFromCart,

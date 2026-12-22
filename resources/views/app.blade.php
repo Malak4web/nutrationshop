@@ -64,6 +64,7 @@
                     <a href="/categories">Categories</a>
                     <a href="/brands">Brands</a>
                     <a href="/guides">Buying Guides</a>
+                    <a href="/calculator">Protein Calculator</a>
                     <a href="/stack-builder">Stack Builder (-10%)</a>
                     <a href="/contact">Support &amp; Guarantee</a>
                     <a href="/return-policy">Return &amp; Refund Policy</a>

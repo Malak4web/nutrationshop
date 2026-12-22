@@ -171,4 +171,41 @@ class SeoTest extends TestCase
             ->assertStatus(404)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
+
+    public function test_empty_categories_are_noindexed_and_calculator_and_mk677_guide_render(): void
+    {
+        \App\Models\Category::query()->create([
+            'name' => 'Empty Test Category',
+            'name_ar' => 'قسم تجريبي فارغ',
+            'slug' => 'empty-test-category',
+            'sort_order' => 99,
+        ]);
+
+        $this->get('/categories/empty-test-category')
+            ->assertStatus(200)
+            ->assertHeader('X-Robots-Tag', 'noindex, follow')
+            ->assertSee('content="noindex, follow"', false);
+
+        $this->get('/sitemap.xml')
+            ->assertStatus(200)
+            ->assertDontSee('/categories/empty-test-category', false)
+            ->assertSee('/calculator', false)
+            ->assertSee('/ar/calculator', false)
+            ->assertSee('/guides/mk-677-egypt-price-guide', false);
+
+        $this->get('/calculator')
+            ->assertStatus(200)
+            ->assertSee('"@type":"WebApplication"', false)
+            ->assertSee('"@type":"FAQPage"', false);
+
+        $this->get('/ar/calculator')
+            ->assertStatus(200)
+            ->assertSee('lang="ar" dir="rtl"', false)
+            ->assertSee('"@type":"WebApplication"', false);
+
+        $this->get('/guides/mk-677-egypt-price-guide')
+            ->assertStatus(200)
+            ->assertSee('"@type":"Article"', false)
+            ->assertSee('MK-677', false);
+    }
 }

@@ -558,6 +558,74 @@ class SeoKnowledge
                     ],
                 ],
             ],
+            [
+                'slug' => 'mk-677-egypt-price-guide',
+                'category_slug' => 'sarms',
+                'updated_at' => '2026-12-22',
+                'reading_minutes' => 6,
+                'title_en' => 'MK-677 Price in Egypt (2026): Enhanced Athlete vs Meditech vs Cooper Pharma',
+                'title_ar' => 'سعر MK-677 في مصر 2026: مقارنة Enhanced Athlete و Meditech و Cooper Pharma الأصلي',
+                'meta_description_en' => 'Live 2026 EGP prices for original MK-677 (Ibutamoren) tablets & capsules in Egypt, brand comparison (Enhanced Athlete vs Meditech vs Cooper Pharma), and authenticity checklist.',
+                'meta_description_ar' => 'أحدث أسعار MK-677 الأصلي في مصر 2026 بالجنيه المصري مع مقارنة كاملة بين Enhanced Athlete و Meditech و Cooper Pharma وطريقة فحص الأصالة عند الاستلام.',
+                'quick_answer_en' => 'Original MK-677 (Ibutamoren / Nutrobal) in Egypt (2026) ranges from 3,100 EGP to 3,400 EGP depending on brand (Meditech 60 tabs vs Enhanced Athlete 60 caps vs Cooper Pharma). Because MK-677 is one of the most counterfeited compounds in Egypt, always verify batch numbers and sealed packaging on Cash on Delivery via NUTRITION SHOP.',
+                'quick_answer_ar' => 'يتراوح سعر MK-677 (أيبوتامورين) الأصلي في مصر عام 2026 بين 3,100 إلى 3,400 جنيه مصري حسب البراند (Meditech أو Enhanced Athlete أو Cooper Pharma). وبسبب كثرة العبوات المقلدة في السوق المصري، يُنصح دائماً بفحص الختم وكود التحقق عند الاستلام عبر NUTRITION SHOP مصر.',
+                'sections' => [
+                    [
+                        'h2_en' => 'MK-677 Brands Compared in Egypt (2026)',
+                        'h2_ar' => 'مقارنة أشهر براندات MK-677 المتوفرة في مصر 2026',
+                        'body_en' => 'Three lab-tested international lines dominate verified MK-677 demand among Egyptian athletes in 2026:',
+                        'body_ar' => 'تتصدر 3 شركات عالمية الطلب على MK-677 الأصلي في مصر حالياً:',
+                        'bullets_en' => [
+                            'Enhanced Athlete MK-677 (60 Capsules): One of the most searched US-formulated options in Egypt with factory shrink seal and crisp batch code.',
+                            'Meditech MK-677 (Tablets): High-purity tablet format with official holographic scratch-code verification.',
+                            'Cooper Pharma SARMs Line: Pharmaceutical-grade blister/bottle packaging with verifiable authentication codes.',
+                        ],
+                        'bullets_ar' => [
+                            'Enhanced Athlete MK-677: من الأكثر بحثاً في مصر بعبوة مختومة بختم المصنع وكود تشغيلة واضح.',
+                            'Meditech MK-677 أقراص: يتميز بكود تحقق هولوجرامي رسمي وثبات التركيز.',
+                            'خط Cooper Pharma: تغليف صيدلاني محكم مع كود تحقق أصالة رسمي.',
+                        ],
+                    ],
+                    [
+                        'h2_en' => 'How to Spot Original vs Fake MK-677 in Egypt',
+                        'h2_ar' => 'كيف تفرق بين MK-677 الأصلي والمضروب في مصر؟',
+                        'body_en' => 'Counterfeit MK-677 bottles are frequently sold on unverified social media pages below market price. Always inspect these 4 points before paying the courier:',
+                        'body_ar' => 'تنتشر عبوات MK-677 المقلدة بأسعار رخيصة غير منطقية. افحص هذه النقاط الأربعة قبل الدفع للمندوب:',
+                        'bullets_en' => [
+                            'Verify the outer heat-shrink seal AND inner induction seal are intact.',
+                            'Check the official scratch/QR verification code on the manufacturer website.',
+                            'Inspect label print sharpness, expiry date, and batch font — fake prints smudge easily.',
+                            'Order with Cash on Delivery + 14-day return guarantee from nutritionshop4me.com (discreet nationwide shipping in 24–48h).',
+                        ],
+                        'bullets_ar' => [
+                            'التأكد من سلامة الختم الحراري الخارجي والختم الداخلي تحت الغطاء.',
+                            'التحقق من كود الخدش أو الـ QR على الموقع الرسمي للشركة المصنعة.',
+                            'مراجعة جودة طباعة الملصق وتاريخ الصلاحية ورقم التشغيلة بوضوح.',
+                            'الطلب بالدفع عند الاستلام مع إمكانية المعاينة وضمان 14 يوم من nutritionshop4me.com وشحن سري سريع خلال 24–48 ساعة.',
+                        ],
+                    ],
+                ],
+                'faqs' => [
+                    [
+                        'q_en' => 'What is the price of original MK-677 in Egypt in 2026?',
+                        'a_en' => 'Original MK-677 in Egypt costs between 3,100 EGP and 3,400 EGP at NUTRITION SHOP Egypt, including FREE express nationwide shipping (orders over 2,500 EGP) and Cash on Delivery.',
+                        'q_ar' => 'كم سعر MK-677 الأصلي في مصر 2026؟',
+                        'a_ar' => 'يتراوح سعر MK-677 الأصلي في مصر بين 3,100 و3,400 جنيه مصري في NUTRITION SHOP مصر شاملاً الشحن المجاني لجميع المحافظات والدفع عند الاستلام.',
+                    ],
+                    [
+                        'q_en' => 'Which is better: Meditech MK-677 tablets or Enhanced Athlete MK-677 capsules?',
+                        'a_en' => 'Both provide verified Ibutamoren dosing. Meditech MK-677 tablets are popular for scratch-code verification and easy splitting, while Enhanced Athlete MK-677 capsules are preferred for convenience and US formulation.',
+                        'q_ar' => 'أيهما أفضل: Meditech MK-677 أقراص أم Enhanced Athlete كبسولات؟',
+                        'a_ar' => 'كلاهما أصلي ومختبر؛ يفضل البعض Meditech أقراص لسهولة التحقق بكود الهولوجرام وتقسيم الجرعة، بينما يفضل آخرون Enhanced Athlete كبسولات لسهولة البلع والجودة الأمريكية.',
+                    ],
+                    [
+                        'q_en' => 'Does NUTRITION SHOP ship MK-677 discreetly across all Egyptian governorates?',
+                        'a_en' => 'Yes. All orders ship in plain, unmarked protective packaging — same-day in Cairo & Giza and 24–48h to Alexandria, Delta, Canal cities, and Upper Egypt with Cash on Delivery.',
+                        'q_ar' => 'هل يوجد شحن سري وسريع لـ MK-677 لجميع محافظات مصر؟',
+                        'a_ar' => 'نعم، يتم الشحن في تغليف محكم وسري تماماً خلال نفس اليوم للقاهرة والجيزة وخلال 24–48 ساعة لكل المحافظات مع الدفع عند الاستلام.',
+                    ],
+                ],
+            ],
         ];
     }
 

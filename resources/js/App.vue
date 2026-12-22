@@ -83,6 +83,7 @@ onMounted(() => {
                         <li><RouterLink to="/categories" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'كل التصنيفات' : 'All Categories' }}</RouterLink></li>
                         <li><RouterLink to="/brands" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'البراندات الأصلية' : 'Authentic Brands' }}</RouterLink></li>
                         <li><RouterLink to="/guides" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'أدلة الشراء والمقارنات' : 'Buying Guides & Comparisons' }}</RouterLink></li>
+                        <li><RouterLink to="/calculator" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'حاسبة البروتين والكرياتين' : 'Protein & Creatine Calculator' }}</RouterLink></li>
                         <li><RouterLink to="/stack-builder" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)' }}</RouterLink></li>
                         <li><RouterLink to="/track-order" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تتبع طلبك' : 'Track Your Order' }}</RouterLink></li>
                         <li><RouterLink to="/return-policy" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'سياسة الاسترجاع والاستبدال' : 'Return & Refund Policy' }}</RouterLink></li>

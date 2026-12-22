@@ -22,7 +22,7 @@ import FaqAccordion from '../components/FaqAccordion.vue';
 import ProductOptionsSelector from '../components/ProductOptionsSelector.vue';
 
 const route = useRoute();
-const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl, notify } = useStore();
+const { state, t, formatPrice, addToCart, buyNow, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl, notify } = useStore();
 
 const loading = ref(true);
 const product = ref(null);
@@ -320,6 +320,16 @@ onMounted(() => loadProduct(route.params.slug));
                                 </button>
                             </div>
 
+                            <!-- 1-Click Fast COD Buy Now -->
+                            <button
+                                type="button"
+                                @click="buyNow(product, qty, selectedOptions)"
+                                class="w-full h-12 rounded-xl bg-[#0D0F13] hover:bg-[#1E232D] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-[0.99]"
+                            >
+                                <CheckCircle2 class="w-4.5 h-4.5 text-[#FE831C]" />
+                                <span>{{ state.lang === 'ar' ? 'اطلب الآن بنقرة واحدة — الدفع عند الاستلام' : 'Buy Now in 1 Click — Cash on Delivery' }}</span>
+                            </button>
+
                             <div class="grid grid-cols-12 gap-2.5">
                                 <a
                                     :href="buildWhatsAppOrderUrl(`Hello Nutrition Shop! I want to order: ${product.name} × ${qty} (${product.price * qty} EGP)`)"
@@ -351,15 +361,21 @@ onMounted(() => loadProduct(route.params.slug));
                             </div>
                         </div>
 
-                        <!-- Trust Guarantee Row -->
-                        <div class="grid sm:grid-cols-2 gap-3 pt-4 border-t border-slate-100 text-xs text-[#5C6370]">
-                            <div class="flex items-center gap-2">
-                                <ShieldCheck class="w-4 h-4 text-[#1C61E7] shrink-0" />
-                                <span>100% Sealed & Batch Verified</span>
+                        <!-- High-Conversion Authenticity & Inspection Trust Strip -->
+                        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 space-y-2 text-xs text-[#181A20]">
+                            <div class="flex items-center gap-2 font-bold text-emerald-800">
+                                <ShieldCheck class="w-4.5 h-4.5 text-emerald-600 shrink-0" />
+                                <span>{{ state.lang === 'ar' ? 'افتح وافحص الختم والباتش كود عند الاستلام قبل الدفع' : 'Inspect Factory Seal & Batch Code on Delivery Before Paying' }}</span>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <Truck class="w-4 h-4 text-[#FE831C] shrink-0" />
-                                <span>24–48h Express All Egypt</span>
+                            <div class="grid sm:grid-cols-2 gap-2 text-[11px] font-semibold text-[#5C6370]">
+                                <div class="flex items-center gap-1.5">
+                                    <Truck class="w-3.5 h-3.5 text-[#FE831C] shrink-0" />
+                                    <span>{{ state.lang === 'ar' ? 'نفس اليوم القاهرة والجيزة · 24–48 ساعة لكل مصر' : 'Same-Day Cairo & Giza · 24–48h All Egypt' }}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <CheckCircle2 class="w-3.5 h-3.5 text-[#1C61E7] shrink-0" />
+                                    <span>{{ state.lang === 'ar' ? 'استرجاع واستبدال مجاني خلال 14 يوماً' : 'Free 14-Day Return & Exchange Guarantee' }}</span>
+                                </div>
                             </div>
                         </div>
                     </div>

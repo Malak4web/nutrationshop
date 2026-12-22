@@ -21,7 +21,7 @@ import { useStore } from '../store/useStore';
 
 const router = useRouter();
 const route = useRoute();
-const { state, t, formatPrice, toggleLang, addToCart, cartCount, cartTotal } = useStore();
+const { state, t, formatPrice, toggleLang, localizedPath, addToCart, cartCount, cartTotal } = useStore();
 
 const searchQuery = ref('');
 const searchFocused = ref(false);
@@ -58,15 +58,27 @@ const handleSearchEnter = () => {
 };
 
 const navLinks = computed(() => [
-    { to: '/', label: state.lang === 'ar' ? 'الرئيسية' : 'Home' },
-    { to: '/shop', label: state.lang === 'ar' ? 'المتجر الكامل' : 'Shop All' },
-    { to: '/categories', label: state.lang === 'ar' ? 'التصنيفات' : 'Categories' },
-    { to: '/brands', label: state.lang === 'ar' ? 'البراندات' : 'Brands' },
-    { to: '/guides', label: state.lang === 'ar' ? 'الأدلة والمقارنات' : 'Guides' },
-    { to: '/stack-builder', label: state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)', highlight: true },
-    { to: '/track-order', label: state.lang === 'ar' ? 'تتبع طلبك' : 'Track Order' },
-    { to: '/contact', label: state.lang === 'ar' ? 'الدعم والضمان' : 'Support & Guarantee' },
+    { to: localizedPath('/'), label: state.lang === 'ar' ? 'الرئيسية' : 'Home' },
+    { to: localizedPath('/shop'), label: state.lang === 'ar' ? 'المتجر الكامل' : 'Shop All' },
+    { to: localizedPath('/categories'), label: state.lang === 'ar' ? 'التصنيفات' : 'Categories' },
+    { to: localizedPath('/brands'), label: state.lang === 'ar' ? 'البراندات' : 'Brands' },
+    { to: localizedPath('/guides'), label: state.lang === 'ar' ? 'الأدلة والمقارنات' : 'Guides' },
+    { to: localizedPath('/calculator'), label: state.lang === 'ar' ? 'حاسبة البروتين' : 'Protein Calculator' },
+    { to: localizedPath('/stack-builder'), label: state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)', highlight: true },
+    { to: localizedPath('/track-order'), label: state.lang === 'ar' ? 'تتبع طلبك' : 'Track Order' },
+    { to: localizedPath('/contact'), label: state.lang === 'ar' ? 'الدعم والضمان' : 'Support & Guarantee' },
 ]);
+
+const handleSwitchLanguage = () => {
+    const nextLang = state.lang === 'en' ? 'ar' : 'en';
+    toggleLang();
+    if (route.path.startsWith('/admin')) return;
+    const stripped = route.path.replace(/^\/ar(?=\/|$)/, '') || '/';
+    const targetPath = nextLang === 'ar' ? (stripped === '/' ? '/ar' : `/ar${stripped}`) : stripped;
+    if (targetPath !== route.path) {
+        router.push({ path: targetPath, query: route.query, hash: route.hash });
+    }
+};
 </script>
 
 <template>
@@ -99,7 +111,7 @@ const navLinks = computed(() => [
         <div class="bg-white/95 backdrop-blur-md border-b border-slate-200/80">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-15 sm:h-20 flex items-center justify-between gap-2.5 sm:gap-6">
                 <!-- Brand Logo -->
-                <RouterLink to="/" class="flex items-center gap-2.5 shrink-0 group">
+                <RouterLink :to="localizedPath('/')" class="flex items-center gap-2.5 shrink-0 group">
                     <img
                         :src="state.store.logo"
                         alt="Nutrition Shop Logo"
@@ -209,7 +221,7 @@ const navLinks = computed(() => [
 
                     <button
                         type="button"
-                        @click="toggleLang"
+                        @click="handleSwitchLanguage"
                         class="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#E1EBFF] hover:bg-[#d4e3ff] text-[#1C61E7] text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
                     >
                         <Globe class="w-3.5 h-3.5" />
