@@ -239,15 +239,25 @@ const submitPassword = async () => {
                         <div class="font-extrabold text-xs">{{ t('تفعيل CallMeBot المجاني في ضغطة واحدة (بدون إنشاء حساب!):', 'Activate Free CallMeBot in 1 Tap (No Account Signup Needed!):') }}</div>
                         <div>1. {{ t('اضغط الزر الأخضر بالأسفل من موبايلك الذي عليه واتساب الأدمن وأرسل الرسالة الجاهزة كما هي.', 'Tap the green button below from your admin WhatsApp phone and send the pre-filled message.') }}</div>
                         <div>2. {{ t('سيرد عليك البوت خلال ثوانٍ برقم الـ API Key الخاص برقمك — انسخه وضعه في الخانة بالأسفل ثم اضغط "حفظ وإرسال رسالة تجريبية"!', 'The bot replies in seconds with your personal API Key — paste it below and click Test!') }}</div>
-                        <a
-                            href="https://wa.me/34644719838?text=I%20allow%20callmebot%20to%20send%20me%20messages"
-                            target="_blank"
-                            rel="noopener"
-                            class="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-[#25D366] hover:bg-[#1DA851] text-white font-extrabold text-xs transition-colors"
-                        >
-                            <MessageCircle class="w-4 h-4" />
-                            <span>{{ t('تفعيل CallMeBot واستلام الـ API Key على واتسابك الآن ↗', 'Activate CallMeBot & Get API Key on WhatsApp Now ↗') }}</span>
-                        </a>
+                        <div class="flex flex-wrap gap-2">
+                            <a
+                                href="https://wa.me/34644975414?text=I%20allow%20callmebot%20to%20send%20me%20messages"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex items-center gap-2 h-9 px-4 rounded-xl bg-[#25D366] hover:bg-[#1DA851] text-white font-extrabold text-xs transition-colors"
+                            >
+                                <MessageCircle class="w-4 h-4" />
+                                <span>{{ t('تفعيل CallMeBot (الرقم الأساسي) ↗', 'Activate CallMeBot (Primary) ↗') }}</span>
+                            </a>
+                            <a
+                                href="https://wa.me/34644263377?text=I%20allow%20callmebot%20to%20send%20me%20messages"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors"
+                            >
+                                <span>{{ t('الرقم البديل (+34 644 26 33 77) ↗', 'Backup Bot Number ↗') }}</span>
+                            </a>
+                        </div>
                     </div>
 
                     <div v-if="['callmebot', 'ultramsg', 'meta_cloud', 'webhook'].includes(form.admin_whatsapp_provider)">
