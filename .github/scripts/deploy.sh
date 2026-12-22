@@ -11,6 +11,27 @@ fi
 # shellcheck source=/dev/null
 source "${TMP_DIR}/deploy_vars.sh"
 
+# Save deploy config into non-Laravel shell vars and unset APP_*/DB_*/MAIL_*
+# so empty GitHub Secrets NEVER override Hostinger's .env during artisan commands!
+CFG_APP_NAME="${APP_NAME:-Nutrition Shop}"
+CFG_APP_URL="${APP_URL:-}"
+CFG_APP_LOCALE="${APP_LOCALE:-en}"
+CFG_DB_HOST="${DB_HOST:-127.0.0.1}"
+CFG_DB_PORT="${DB_PORT:-3306}"
+CFG_DB_DATABASE="${DB_DATABASE:-}"
+CFG_DB_USERNAME="${DB_USERNAME:-}"
+CFG_DB_PASSWORD="${DB_PASSWORD:-}"
+CFG_DB_ROOT_USERNAME="${DB_ROOT_USERNAME:-}"
+CFG_DB_ROOT_PASSWORD="${DB_ROOT_PASSWORD:-}"
+CFG_MAIL_MAILER="${MAIL_MAILER:-log}"
+CFG_MAIL_HOST="${MAIL_HOST:-127.0.0.1}"
+CFG_MAIL_PORT="${MAIL_PORT:-2525}"
+CFG_MAIL_USERNAME="${MAIL_USERNAME:-}"
+CFG_MAIL_PASSWORD="${MAIL_PASSWORD:-}"
+CFG_MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-hello@example.com}"
+
+unset APP_NAME APP_URL APP_LOCALE DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD DB_ROOT_USERNAME DB_ROOT_PASSWORD MAIL_MAILER MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS
+
 DEPLOY_PATH="${DEPLOY_PATH%/}"
 MAINTENANCE_ENABLED="false"
 PHP_BIN=""
@@ -126,16 +147,16 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
   DB_PREFIX="$(printf '%s' "${SSH_USER:-app}" | tr -cd 'a-zA-Z0-9_' | cut -c1-10)"
   [ -z "$DB_PREFIX" ] && DB_PREFIX="app"
 
-  if [ -z "${DB_DATABASE:-}" ]; then
-    DB_DATABASE="${DB_PREFIX}_db_$("$PHP_BIN" -r 'echo bin2hex(random_bytes(6));')"
+  if [ -z "${CFG_DB_DATABASE:-}" ]; then
+    CFG_DB_DATABASE="${DB_PREFIX}_db_$("$PHP_BIN" -r 'echo bin2hex(random_bytes(6));')"
   fi
 
-  if [ -z "${DB_USERNAME:-}" ]; then
-    DB_USERNAME="${DB_PREFIX}_u_$("$PHP_BIN" -r 'echo bin2hex(random_bytes(5));')"
+  if [ -z "${CFG_DB_USERNAME:-}" ]; then
+    CFG_DB_USERNAME="${DB_PREFIX}_u_$("$PHP_BIN" -r 'echo bin2hex(random_bytes(5));')"
   fi
 
-  if [ -z "${DB_PASSWORD:-}" ]; then
-    DB_PASSWORD="$("$PHP_BIN" -r '
+  if [ -z "${CFG_DB_PASSWORD:-}" ]; then
+    CFG_DB_PASSWORD="$("$PHP_BIN" -r '
       $chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#%^&*_-+=";
       $max = strlen($chars) - 1;
       $pass = "";
@@ -146,14 +167,14 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
     ')"
   fi
 
-  export DB_DATABASE DB_USERNAME DB_PASSWORD
+  export CFG_APP_NAME CFG_APP_URL CFG_APP_LOCALE CFG_DB_HOST CFG_DB_PORT CFG_DB_DATABASE CFG_DB_USERNAME CFG_DB_PASSWORD CFG_DB_ROOT_USERNAME CFG_DB_ROOT_PASSWORD CFG_MAIL_MAILER CFG_MAIL_HOST CFG_MAIL_PORT CFG_MAIL_USERNAME CFG_MAIL_PASSWORD CFG_MAIL_FROM_ADDRESS
 
   echo "==> Creating MySQL database and user automatically..."
   SQL_FILE="${TMP_DIR}/init_db.sql"
   "$PHP_BIN" -r '
-    $db   = getenv("DB_DATABASE");
-    $user = getenv("DB_USERNAME");
-    $pass = getenv("DB_PASSWORD");
+    $db   = getenv("CFG_DB_DATABASE");
+    $user = getenv("CFG_DB_USERNAME");
+    $pass = getenv("CFG_DB_PASSWORD");
 
     $safeDb   = "`" . str_replace("`", "``", $db) . "`";
     $safeUser = str_replace(["\\", "\x27"], ["\\\\", "\\\x27"], $user);
@@ -175,13 +196,13 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
   DB_CREATED="false"
 
   # Method 1: Explicit DB_ROOT_USERNAME / DB_ROOT_PASSWORD via PHP PDO
-  if [ -n "${DB_ROOT_USERNAME:-}" ]; then
+  if [ -n "${CFG_DB_ROOT_USERNAME:-}" ]; then
     echo "   -> Creating database using DB_ROOT_USERNAME via PDO..."
     if "$PHP_BIN" -r '
       $pdo = new PDO(
-        "mysql:host=" . (getenv("DB_HOST") ?: "127.0.0.1") . ";port=" . (getenv("DB_PORT") ?: "3306") . ";charset=utf8mb4",
-        getenv("DB_ROOT_USERNAME"),
-        getenv("DB_ROOT_PASSWORD") ?: "",
+        "mysql:host=" . (getenv("CFG_DB_HOST") ?: "127.0.0.1") . ";port=" . (getenv("CFG_DB_PORT") ?: "3306") . ";charset=utf8mb4",
+        getenv("CFG_DB_ROOT_USERNAME"),
+        getenv("CFG_DB_ROOT_PASSWORD") ?: "",
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
       );
       foreach (array_filter(array_map("trim", explode(";", file_get_contents($argv[1])))) as $stmt) {
@@ -209,11 +230,11 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
   # Method 3: Try connecting via PDO with the target DB credentials (in case DB already exists or user has CREATE privilege)
   if [ "$DB_CREATED" = "false" ]; then
     if "$PHP_BIN" -r '
-      $host = getenv("DB_HOST") ?: "127.0.0.1";
-      $port = getenv("DB_PORT") ?: "3306";
-      $db   = getenv("DB_DATABASE");
-      $user = getenv("DB_USERNAME");
-      $pass = getenv("DB_PASSWORD");
+      $host = getenv("CFG_DB_HOST") ?: "127.0.0.1";
+      $port = getenv("CFG_DB_PORT") ?: "3306";
+      $db   = getenv("CFG_DB_DATABASE");
+      $user = getenv("CFG_DB_USERNAME");
+      $pass = getenv("CFG_DB_PASSWORD");
       $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
       try {
         $pdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $user, $pass, $opts);
@@ -233,12 +254,12 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
   rm -f "$SQL_FILE"
 
   if [ "$DB_CREATED" = "false" ]; then
-    echo "ERROR: Could not automatically create MySQL database '${DB_DATABASE}'."
+    echo "ERROR: Could not automatically create MySQL database '${CFG_DB_DATABASE}'."
     echo "Ensure the SSH user can run 'mysql' (via ~/.my.cnf or unix_socket), or set DB_ROOT_USERNAME and DB_ROOT_PASSWORD secrets."
     exit 1
   fi
 
-  echo "   -> Generated dynamic database: ${DB_DATABASE} (user: ${DB_USERNAME})"
+  echo "   -> Generated dynamic database: ${CFG_DB_DATABASE} (user: ${CFG_DB_USERNAME})"
 
   echo "==> Generating production .env file..."
   "$PHP_BIN" -r '
@@ -248,13 +269,13 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
     };
 
     $env = [
-        "APP_NAME=" . $escape(getenv("APP_NAME") ?: "Nutrition Shop"),
+        "APP_NAME=" . $escape(getenv("CFG_APP_NAME") ?: "Nutrition Shop"),
         "APP_ENV=production",
         "APP_KEY=",
         "APP_DEBUG=false",
-        "APP_URL=" . (getenv("APP_URL") ?: "http://localhost"),
+        "APP_URL=" . (getenv("CFG_APP_URL") ?: "http://localhost"),
         "",
-        "APP_LOCALE=" . (getenv("APP_LOCALE") ?: "en"),
+        "APP_LOCALE=" . (getenv("CFG_APP_LOCALE") ?: "en"),
         "APP_FALLBACK_LOCALE=en",
         "APP_FAKER_LOCALE=en_US",
         "",
@@ -267,11 +288,11 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
         "LOG_LEVEL=error",
         "",
         "DB_CONNECTION=mysql",
-        "DB_HOST=" . (getenv("DB_HOST") ?: "127.0.0.1"),
-        "DB_PORT=" . (getenv("DB_PORT") ?: "3306"),
-        "DB_DATABASE=" . $escape(getenv("DB_DATABASE") ?: ""),
-        "DB_USERNAME=" . $escape(getenv("DB_USERNAME") ?: ""),
-        "DB_PASSWORD=" . $escape(getenv("DB_PASSWORD") ?: ""),
+        "DB_HOST=" . (getenv("CFG_DB_HOST") ?: "127.0.0.1"),
+        "DB_PORT=" . (getenv("CFG_DB_PORT") ?: "3306"),
+        "DB_DATABASE=" . $escape(getenv("CFG_DB_DATABASE") ?: ""),
+        "DB_USERNAME=" . $escape(getenv("CFG_DB_USERNAME") ?: ""),
+        "DB_PASSWORD=" . $escape(getenv("CFG_DB_PASSWORD") ?: ""),
         "",
         "SESSION_DRIVER=database",
         "SESSION_LIFETIME=120",
@@ -284,12 +305,12 @@ if [ "$IS_FIRST_DEPLOY" = "true" ]; then
         "QUEUE_CONNECTION=database",
         "CACHE_STORE=database",
         "",
-        "MAIL_MAILER=" . (getenv("MAIL_MAILER") ?: "log"),
-        "MAIL_HOST=" . (getenv("MAIL_HOST") ?: "127.0.0.1"),
-        "MAIL_PORT=" . (getenv("MAIL_PORT") ?: "2525"),
-        "MAIL_USERNAME=" . ((getenv("MAIL_USERNAME") !== false && getenv("MAIL_USERNAME") !== "") ? $escape(getenv("MAIL_USERNAME")) : "null"),
-        "MAIL_PASSWORD=" . ((getenv("MAIL_PASSWORD") !== false && getenv("MAIL_PASSWORD") !== "") ? $escape(getenv("MAIL_PASSWORD")) : "null"),
-        "MAIL_FROM_ADDRESS=" . $escape(getenv("MAIL_FROM_ADDRESS") ?: "hello@example.com"),
+        "MAIL_MAILER=" . (getenv("CFG_MAIL_MAILER") ?: "log"),
+        "MAIL_HOST=" . (getenv("CFG_MAIL_HOST") ?: "127.0.0.1"),
+        "MAIL_PORT=" . (getenv("CFG_MAIL_PORT") ?: "2525"),
+        "MAIL_USERNAME=" . ((getenv("CFG_MAIL_USERNAME") !== false && getenv("CFG_MAIL_USERNAME") !== "") ? $escape(getenv("CFG_MAIL_USERNAME")) : "null"),
+        "MAIL_PASSWORD=" . ((getenv("CFG_MAIL_PASSWORD") !== false && getenv("CFG_MAIL_PASSWORD") !== "") ? $escape(getenv("CFG_MAIL_PASSWORD")) : "null"),
+        "MAIL_FROM_ADDRESS=" . $escape(getenv("CFG_MAIL_FROM_ADDRESS") ?: "hello@example.com"),
         "MAIL_FROM_NAME=\"\${APP_NAME}\"",
         "",
         "VITE_APP_NAME=\"\${APP_NAME}\"",
@@ -323,6 +344,7 @@ if [ "$FORCE_SEED" = "true" ] || { [ "$IS_FIRST_DEPLOY" = "true" ] && [ "${SEED_
 fi
 
 echo "==> Optimizing Laravel caches for production..."
+"$PHP_BIN" artisan config:clear
 "$PHP_BIN" artisan optimize:clear
 "$PHP_BIN" artisan optimize
 
