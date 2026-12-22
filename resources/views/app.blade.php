@@ -66,6 +66,7 @@
                     <a href="/guides">Buying Guides</a>
                     <a href="/stack-builder">Stack Builder (-10%)</a>
                     <a href="/contact">Support &amp; Guarantee</a>
+                    <a href="/return-policy">Return &amp; Refund Policy</a>
                     <a href="/ar">العربية</a>
                 </nav>
             </header>
@@ -77,6 +78,13 @@
                     <p style="margin-top: 12px; line-height: 1.7;">{{ $seo['ssr_body'] ?? '' }}</p>
                 </article>
             @endif
+            <footer style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 14px;">
+                <a href="/return-policy">Return &amp; Refund Policy</a>
+                <a href="/ar/return-policy">سياسة الاسترجاع والاستبدال</a>
+                <a href="/contact">Contact &amp; Shipping</a>
+                <a href="/shop">Shop All Supplements</a>
+                <span>© {{ date('Y') }} NUTRITION SHOP Egypt (+20 122 828 8658)</span>
+            </footer>
         </main>
     </div>
 </body>

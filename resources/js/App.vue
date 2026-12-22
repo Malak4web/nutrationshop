@@ -84,6 +84,7 @@ onMounted(() => {
                         <li><RouterLink to="/guides" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'أدلة الشراء والمقارنات' : 'Buying Guides & Comparisons' }}</RouterLink></li>
                         <li><RouterLink to="/stack-builder" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)' }}</RouterLink></li>
                         <li><RouterLink to="/track-order" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تتبع طلبك' : 'Track Your Order' }}</RouterLink></li>
+                        <li><RouterLink to="/return-policy" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'سياسة الاسترجاع والاستبدال' : 'Return & Refund Policy' }}</RouterLink></li>
                         <li><RouterLink to="/contact" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'الدعم والضمان' : 'Authenticity & Support' }}</RouterLink></li>
                     </ul>
                 </div>

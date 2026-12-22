@@ -28,6 +28,7 @@ const routes = [
     { path: '/track-order', alias: ['/ar/track-order'], name: 'track-order', component: TrackOrderPage, meta: { title: 'Track Your Order | NUTRITION SHOP Egypt' } },
     { path: '/wishlist', alias: ['/ar/wishlist'], name: 'wishlist', component: WishlistPage, meta: { title: 'Saved Wishlist | NUTRITION SHOP' } },
     { path: '/contact', alias: ['/ar/contact'], name: 'contact', component: AboutContactPage, meta: { title: '24/7 Support & Authenticity Guarantee | NUTRITION SHOP Egypt' } },
+    { path: '/return-policy', alias: ['/ar/return-policy', '/refund-policy'], name: 'return-policy', component: AboutContactPage, meta: { title: '14-Day Return, Exchange & Refund Policy | NUTRITION SHOP Egypt' } },
     {
         path: '/admin',
         name: 'admin',

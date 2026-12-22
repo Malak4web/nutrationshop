@@ -1,7 +1,11 @@
 <script setup>
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { Phone, MessageCircle, Truck, ShieldCheck, Clock, MapPin } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 
+const route = useRoute();
+const isReturnPolicyRoute = computed(() => route.name === 'return-policy' || route.path.includes('return-policy'));
 const { state, buildWhatsAppOrderUrl } = useStore();
 </script>
 
@@ -9,11 +13,16 @@ const { state, buildWhatsAppOrderUrl } = useStore();
     <div>
         <section class="hero-mesh text-white py-14">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-                <h1 class="font-display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight">
+                <h1 v-if="isReturnPolicyRoute" class="font-display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight">
+                    14-Day Return & <span class="text-[#FE831C]">Refund Policy</span>
+                </h1>
+                <h1 v-else class="font-display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight">
                     Authenticity & <span class="text-[#FE831C]">24/7 Egypt Support</span>
                 </h1>
                 <p class="text-slate-300 text-sm sm:text-base max-w-2xl">
-                    NUTRITION SHOP — Strength Starts Here. We deliver 100% factory-sealed, authentic international & Egyptian sports nutrition across all 27 governorates with Cash on Delivery and direct specialist support.
+                    {{ isReturnPolicyRoute
+                        ? 'Transparent 14-day return, exchange, and full refund policy for all NUTRITION SHOP Egypt orders — free courier return pickup nationwide with zero restocking fees.'
+                        : 'NUTRITION SHOP — Strength Starts Here. We deliver 100% factory-sealed, authentic international & Egyptian sports nutrition across all 27 governorates with Cash on Delivery and direct specialist support.' }}
                 </p>
             </div>
         </section>

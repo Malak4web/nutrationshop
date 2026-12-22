@@ -413,6 +413,12 @@ class SeoController extends Controller
                 'desc_en' => 'Contact Nutrition Shop Egypt 24/7 at +20 122 828 8658. 100% authentic sealed supplements, Cash on Delivery, fast shipping to all Egypt.',
                 'desc_ar' => 'تواصل مع فريق نيوترشن شوب مصر على +20 122 828 8658. مكملات أصلية مختومة 100%، دفع عند الاستلام، وشحن سريع لجميع المحافظات.',
             ],
+            '/return-policy' => [
+                'title_en' => '14-Day Return, Exchange & Refund Policy | NUTRITION SHOP Egypt',
+                'title_ar' => 'سياسة الاسترجاع والاستبدال واسترداد الأموال (14 يوماً) | NUTRITION SHOP مصر',
+                'desc_en' => 'NUTRITION SHOP Egypt 14-day return, exchange and refund policy: free courier return pickup across Egypt, zero restocking fees, and full refunds within 3–5 business days.',
+                'desc_ar' => 'سياسة الاسترجاع والاستبدال في نيوترشن شوب مصر خلال 14 يوماً من الاستلام مع استرجاع مجاني عبر المندوب بدون رسوم إضافية واسترداد كامل للمبلغ خلال 3–5 أيام عمل.',
+            ],
         ];
 
         if (! isset($corePages[$logicalPath])) {
@@ -463,6 +469,7 @@ class SeoController extends Controller
                 'merchantReturnDays' => 14,
                 'returnMethod' => 'https://schema.org/ReturnByMail',
                 'returnFees' => 'https://schema.org/FreeReturn',
+                'merchantReturnLink' => "{$baseUrl}/return-policy",
             ],
         ];
 
@@ -518,10 +525,14 @@ class SeoController extends Controller
         $html[] = '<h1 style="font-size:28px;font-weight:800;">'.e($title).'</h1>';
         $html[] = '<p style="margin-top:10px;line-height:1.7;">'.e($desc).'</p>';
 
-        if ($logicalPath === '/contact') {
+        if ($logicalPath === '/contact' || $logicalPath === '/return-policy') {
             $html[] = '<section id="return-policy" style="margin-top:20px;">'
-                .'<h2>'.($isAr ? 'سياسة الاستبدال والاسترجاع (14 يوماً)' : '14-Day Return, Exchange & Refund Policy').'</h2>'
-                .'<p>NUTRITION SHOP Egypt accepts returns and exchanges for both defective and non-defective products within 14 days of delivery in unopened factory-sealed condition. Free courier return pickup across Egypt with zero restocking fees. Approved refunds are processed in full within 3–5 business days via InstaPay, Vodafone Cash, or cash upon exchange. Contact +20 122 828 8658.</p>'
+                .'<h2>'.($isAr ? 'سياسة الاستبدال والاسترجاع واسترداد الأموال (14 يوماً)' : '14-Day Return, Exchange & Refund Policy').'</h2>'
+                .'<p><strong>Return &amp; Exchange Window:</strong> NUTRITION SHOP Egypt (nutritionshop4me.com) accepts returns and exchanges for both defective and non-defective products within 14 calendar days of delivery across all Egyptian governorates.</p>'
+                .'<p><strong>Product Condition:</strong> Non-defective items must be unopened and in their original factory-sealed packaging. Defective, damaged, or wrong items are eligible for immediate free replacement or full refund.</p>'
+                .'<p><strong>Return Method &amp; Shipping Fees:</strong> Free return pickup by courier anywhere in Egypt (0 EGP return shipping fee and 0 EGP restocking fee). To request a return or exchange, contact our customer care team via phone or WhatsApp at +20 122 828 8658 with your order number.</p>'
+                .'<p><strong>Refund Processing:</strong> Once the returned item is received and inspected, approved full refunds are processed within 3–5 business days via InstaPay, Vodafone Cash, or cash upon courier exchange.</p>'
+                .'<p dir="rtl"><strong>ملخص السياسة بالعربية:</strong> نقبل الاسترجاع والاستبدال خلال 14 يوماً من تاريخ الاستلام لجميع المنتجات (المعيبة وغير المعيبة المختومة بختم المصنع) مجاناً عبر مندوب الشحن بدون أي رسوم إعادة تخزين، ويتم رد المبلغ كاملاً خلال 3–5 أيام عمل عبر إنستاباي أو فودافون كاش أو نقداً عند الاستبدال. للتواصل: +20 122 828 8658.</p>'
                 .'</section>';
         }
 
@@ -684,6 +695,7 @@ class SeoController extends Controller
                     'merchantReturnDays' => 14,
                     'returnMethod' => 'https://schema.org/ReturnByMail',
                     'returnFees' => 'https://schema.org/FreeReturn',
+                    'merchantReturnLink' => "{$baseUrl}/return-policy",
                 ],
             ],
             'aggregateRating' => [
@@ -1172,6 +1184,7 @@ class SeoController extends Controller
             "- [Egypt Buying Guides & Comparisons]({$baseUrl}/guides)",
             "- [Custom Supplement Stack Builder (-10%)]({$baseUrl}/stack-builder)",
             "- [Support & Authenticity Guarantee]({$baseUrl}/contact)",
+            "- [14-Day Return, Exchange & Refund Policy]({$baseUrl}/return-policy)",
             '',
             '## Supplement Categories',
         ];
@@ -1361,6 +1374,7 @@ class SeoController extends Controller
             ['loc' => '/stack-builder', 'priority' => '0.8', 'freq' => 'weekly'],
             ['loc' => '/track-order', 'priority' => '0.6', 'freq' => 'monthly'],
             ['loc' => '/contact', 'priority' => '0.7', 'freq' => 'monthly'],
+            ['loc' => '/return-policy', 'priority' => '0.7', 'freq' => 'monthly'],
         ];
 
         foreach ($staticPages as $sp) {
