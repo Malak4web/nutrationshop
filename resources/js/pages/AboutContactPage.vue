@@ -83,6 +83,33 @@ const { state, buildWhatsAppOrderUrl } = useStore();
                         </div>
                     </div>
                 </div>
+
+                <!-- Explicit 14-Day Return & Refund Policy (Required for Google Merchant Center Verification) -->
+                <div id="return-policy" class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-4">
+                    <h2 class="font-display font-extrabold text-2xl text-[#0D0F13] uppercase">
+                        {{ state.lang === 'ar' ? 'سياسة الاستبدال والاسترجاع (14 يوماً)' : '14-Day Return, Exchange & Refund Policy' }}
+                    </h2>
+                    <div class="space-y-2.5 text-xs sm:text-sm text-[#5C6370] leading-relaxed">
+                        <p>
+                            <strong class="text-[#0D0F13]">{{ state.lang === 'ar' ? 'مدة الاسترجاع والاستبدال:' : 'Return & Exchange Window:' }}</strong>
+                            {{ state.lang === 'ar'
+                                ? 'نقبل الاسترجاع والاستبدال خلال 14 يوماً من تاريخ الاستلام لجميع المنتجات (سواء كانت تالفة أو غير مستخدمة) في حالتها الأصلية المختومة بختم المصنع.'
+                                : 'NUTRITION SHOP Egypt accepts returns and exchanges for both defective and non-defective products within 14 days of delivery, provided the item is unopened and in its original factory-sealed condition.' }}
+                        </p>
+                        <p>
+                            <strong class="text-[#0D0F13]">{{ state.lang === 'ar' ? 'طريقة الاسترجاع والتكلفة:' : 'Return Method & Fees:' }}</strong>
+                            {{ state.lang === 'ar'
+                                ? 'استرجاع مجاني عبر مندوب الشحن في جميع محافظات مصر (بدون أي رسوم إعادة تخزين). لبدء طلب استرجاع، تواصل معنا عبر واتساب أو الهاتف على +20 122 828 8658 مع رقم الطلب.'
+                                : 'Free return pickup via courier anywhere in Egypt with zero restocking fees. To initiate a return or exchange, contact our Cairo support team via WhatsApp or phone at +20 122 828 8658 with your order number.' }}
+                        </p>
+                        <p>
+                            <strong class="text-[#0D0F13]">{{ state.lang === 'ar' ? 'رد المبلغ:' : 'Refund Processing:' }}</strong>
+                            {{ state.lang === 'ar'
+                                ? 'يتم رد المبلغ كاملاً خلال 3–5 أيام عمل عبر إنستاباي أو فودافون كاش أو نقداً عند الاستبدال.'
+                                : 'Approved refunds are processed in full within 3–5 business days via InstaPay, Vodafone Cash, or cash upon exchange.' }}
+                        </p>
+                    </div>
+                </div>
             </div>
         </section>
     </div>

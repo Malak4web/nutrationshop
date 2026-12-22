@@ -518,6 +518,13 @@ class SeoController extends Controller
         $html[] = '<h1 style="font-size:28px;font-weight:800;">'.e($title).'</h1>';
         $html[] = '<p style="margin-top:10px;line-height:1.7;">'.e($desc).'</p>';
 
+        if ($logicalPath === '/contact') {
+            $html[] = '<section id="return-policy" style="margin-top:20px;">'
+                .'<h2>'.($isAr ? 'سياسة الاستبدال والاسترجاع (14 يوماً)' : '14-Day Return, Exchange & Refund Policy').'</h2>'
+                .'<p>NUTRITION SHOP Egypt accepts returns and exchanges for both defective and non-defective products within 14 days of delivery in unopened factory-sealed condition. Free courier return pickup across Egypt with zero restocking fees. Approved refunds are processed in full within 3–5 business days via InstaPay, Vodafone Cash, or cash upon exchange. Contact +20 122 828 8658.</p>'
+                .'</section>';
+        }
+
         $html[] = '<section style="margin-top:24px;"><h2 style="font-size:20px;font-weight:800;">'.($isAr ? 'أقسام المكملات الأصلية في مصر' : 'Supplement Categories in Egypt').'</h2><ul>';
         foreach ($categories as $cat) {
             $label = $isAr && $cat->name_ar ? "{$cat->name_ar} ({$cat->name})" : $cat->name;
