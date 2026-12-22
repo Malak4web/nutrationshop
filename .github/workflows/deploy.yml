@@ -1,0 +1,218 @@
+name: Build & Deploy to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      force_seed:
+        description: 'Run database seeders (php artisan db:seed --force)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build Production Bundle & Deploy to Hostinger
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ vars.PHP_VERSION || '8.3' }}
+          extensions: mbstring, xml, ctype, json, bcmath, curl, zip, pdo_mysql, fileinfo, gd, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer production dependencies
+        run: |
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --no-interaction \
+            --optimize-autoloader \
+            --no-scripts
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install NPM dependencies
+        run: npm ci
+
+      - name: Build Vite production assets
+        env:
+          VITE_APP_NAME: ${{ secrets.APP_NAME || 'Nutrition Shop' }}
+        run: npm run build
+
+      - name: Package production-ready release archive
+        run: |
+          rm -f public/hot
+          rm -f bootstrap/cache/*.php
+          tar -czf /tmp/release.tar.gz \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.gitattributes' \
+            --exclude='.editorconfig' \
+            --exclude='.npmrc' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='phpunit.xml' \
+            --exclude='AGENTS.md' \
+            --exclude='CLAUDE.md' \
+            --exclude='README.md' \
+            --exclude='DEPLOYMENT.md' \
+            --exclude='.env' \
+            --exclude='.env.local' \
+            --exclude='.env.production' \
+            --exclude='database/*.sqlite' \
+            --exclude='database/*.sqlite-journal' \
+            --exclude='storage/logs/*' \
+            --exclude='storage/framework/cache/data/*' \
+            --exclude='storage/framework/sessions/*' \
+            --exclude='storage/framework/views/*' \
+            --exclude='storage/app/public/*' \
+            --exclude='public/storage' \
+            .
+          ls -lh /tmp/release.tar.gz
+
+      - name: Install sshpass & verify required secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '65002' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PASSWORD: ${{ secrets.SSH_PASSWORD }}
+          DOMAIN: ${{ secrets.DOMAIN }}
+        run: |
+          missing=0
+          for var in SSH_HOST SSH_USER SSH_PASSWORD DOMAIN; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required secret: ${var}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            exit 1
+          fi
+
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Prepare deployment environment payload
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DOMAIN: ${{ secrets.DOMAIN }}
+          SSH_DEPLOY_PATH: ${{ secrets.SSH_DEPLOY_PATH }}
+          SSH_PHP_BIN: ${{ secrets.SSH_PHP_BIN }}
+          APP_NAME: ${{ secrets.APP_NAME || 'Nutrition Shop' }}
+          APP_URL: ${{ secrets.APP_URL }}
+          APP_LOCALE: ${{ secrets.APP_LOCALE || 'en' }}
+          DB_HOST: ${{ secrets.DB_HOST || '127.0.0.1' }}
+          DB_PORT: ${{ secrets.DB_PORT || '3306' }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_ROOT_USERNAME: ${{ secrets.DB_ROOT_USERNAME }}
+          DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
+          MAIL_MAILER: ${{ secrets.MAIL_MAILER || 'log' }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST || '127.0.0.1' }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT || '2525' }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_FROM_ADDRESS: ${{ secrets.MAIL_FROM_ADDRESS }}
+          SEED_ON_FIRST_DEPLOY: ${{ vars.SEED_ON_FIRST_DEPLOY || 'true' }}
+          FORCE_SEED: ${{ github.event.inputs.force_seed || 'false' }}
+          HOSTINGER_PUBLIC_HTML_REDIRECT: ${{ vars.HOSTINGER_PUBLIC_HTML_REDIRECT || 'true' }}
+        run: |
+          # Clean domain (strip protocol or trailing slashes if user accidentally included them)
+          CLEAN_DOMAIN="${DOMAIN#https://}"
+          CLEAN_DOMAIN="${CLEAN_DOMAIN#http://}"
+          CLEAN_DOMAIN="${CLEAN_DOMAIN%%/*}"
+
+          # Auto-build standard Hostinger path if SSH_DEPLOY_PATH is not explicitly overridden
+          DEPLOY_PATH="${SSH_DEPLOY_PATH:-/home/${SSH_USER}/domains/${CLEAN_DOMAIN}/public_html}"
+          DEPLOY_PATH="${DEPLOY_PATH%/}"
+
+          # Auto-build APP_URL and MAIL_FROM_ADDRESS from DOMAIN if not explicitly provided
+          RESOLVED_APP_URL="${APP_URL:-https://${CLEAN_DOMAIN}}"
+          RESOLVED_MAIL_FROM="${MAIL_FROM_ADDRESS:-noreply@${CLEAN_DOMAIN}}"
+
+          echo "DEPLOY_PATH=${DEPLOY_PATH}" >> "$GITHUB_ENV"
+
+          {
+            printf 'export SSH_USER=%q\n' "$SSH_USER"
+            printf 'export DOMAIN=%q\n' "$CLEAN_DOMAIN"
+            printf 'export DEPLOY_PATH=%q\n' "$DEPLOY_PATH"
+            printf 'export SSH_PHP_BIN=%q\n' "$SSH_PHP_BIN"
+            printf 'export APP_NAME=%q\n' "$APP_NAME"
+            printf 'export APP_URL=%q\n' "$RESOLVED_APP_URL"
+            printf 'export APP_LOCALE=%q\n' "$APP_LOCALE"
+            printf 'export DB_HOST=%q\n' "$DB_HOST"
+            printf 'export DB_PORT=%q\n' "$DB_PORT"
+            printf 'export DB_DATABASE=%q\n' "$DB_DATABASE"
+            printf 'export DB_USERNAME=%q\n' "$DB_USERNAME"
+            printf 'export DB_PASSWORD=%q\n' "$DB_PASSWORD"
+            printf 'export DB_ROOT_USERNAME=%q\n' "$DB_ROOT_USERNAME"
+            printf 'export DB_ROOT_PASSWORD=%q\n' "$DB_ROOT_PASSWORD"
+            printf 'export MAIL_MAILER=%q\n' "$MAIL_MAILER"
+            printf 'export MAIL_HOST=%q\n' "$MAIL_HOST"
+            printf 'export MAIL_PORT=%q\n' "$MAIL_PORT"
+            printf 'export MAIL_USERNAME=%q\n' "$MAIL_USERNAME"
+            printf 'export MAIL_PASSWORD=%q\n' "$MAIL_PASSWORD"
+            printf 'export MAIL_FROM_ADDRESS=%q\n' "$RESOLVED_MAIL_FROM"
+            printf 'export SEED_ON_FIRST_DEPLOY=%q\n' "$SEED_ON_FIRST_DEPLOY"
+            printf 'export FORCE_SEED=%q\n' "$FORCE_SEED"
+            printf 'export HOSTINGER_PUBLIC_HTML_REDIRECT=%q\n' "$HOSTINGER_PUBLIC_HTML_REDIRECT"
+          } > /tmp/deploy_vars.sh
+          chmod 600 /tmp/deploy_vars.sh
+
+      - name: Upload bundle & execute deployment on Hostinger
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '65002' }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSHPASS: ${{ secrets.SSH_PASSWORD }}
+        run: |
+          SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -p ${SSH_PORT}"
+          SCP_OPTS="-o StrictHostKeyChecking=accept-new -P ${SSH_PORT}"
+
+          REMOTE_TMP="${DEPLOY_PATH}/.deploy_tmp_${GITHUB_RUN_ID}"
+
+          echo "==> Target Hostinger directory: ${DEPLOY_PATH}"
+          echo "==> Creating remote staging directory..."
+          sshpass -e ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${REMOTE_TMP}' && chmod 700 '${REMOTE_TMP}'"
+
+          echo "==> Uploading production bundle and deploy script..."
+          sshpass -e scp $SCP_OPTS /tmp/release.tar.gz /tmp/deploy_vars.sh .github/scripts/deploy.sh "${SSH_USER}@${SSH_HOST}:${REMOTE_TMP}/"
+
+          echo "==> Running deployment on Hostinger..."
+          sshpass -e ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "chmod 600 '${REMOTE_TMP}/deploy_vars.sh' && chmod +x '${REMOTE_TMP}/deploy.sh' && bash '${REMOTE_TMP}/deploy.sh' '${REMOTE_TMP}'"
