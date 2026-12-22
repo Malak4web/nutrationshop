@@ -1,7 +1,7 @@
 # دليل النشر التلقائي (CI/CD) على Hostinger عبر GitHub Actions
 
 يقوم الـ Workflow في [deploy.yml](.github/workflows/deploy.yml) بـ:
-1. عمل `composer install --no-dev --optimize-autoloader` على GitHub Actions (PHP 8.3).
+1. عمل `composer install --no-dev --optimize-autoloader` على GitHub Actions (PHP 8.4).
 2. عمل `npm ci && npm run build` لبناء ملفات Vite/Vue/Tailwind على GitHub Actions.
 3. ضغط المشروع جاهزاً بالكامل للبرودكشن (`release.tar.gz`) بدون ملفات التطوير (`node_modules`, `.git`, `tests`, `.env`).
 4. بناء مسار Hostinger تلقائياً من اليوزر والدومين:
@@ -40,7 +40,7 @@
 | `APP_NAME` | اسم التطبيق | `Nutrition Shop` |
 | `APP_URL` | رابط الموقع (يُبنى تلقائياً من `DOMAIN`) | `https://<DOMAIN>` |
 | `SSH_DEPLOY_PATH` | لتغيير المسار عن مسار Hostinger الافتراضي | `/home/<SSH_USER>/domains/<DOMAIN>/public_html` |
-| `SSH_PHP_BIN` | مسار PHP 8.3+ إذا لم يُكتشف تلقائياً | اكتشاف تلقائي |
+| `SSH_PHP_BIN` | مسار PHP 8.4+ إذا لم يُكتشف تلقائياً | اكتشاف تلقائي |
 | `DB_ROOT_USERNAME` | يوزر MySQL أدمن (فقط لو `mysql` على السيرفر يطلب باسورد لإنشاء القاعدة) | فارغ |
 | `DB_ROOT_PASSWORD` | باسورد MySQL أدمن | فارغ |
 | `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM_ADDRESS` | إعدادات البريد الإلكتروني | `log` / `noreply@<DOMAIN>` |
@@ -53,6 +53,6 @@
 
 | Variable | الوصف | الافتراضي |
 |---|---|---|
-| `PHP_VERSION` | إصدار PHP أثناء البناء على GitHub | `8.3` |
+| `PHP_VERSION` | إصدار PHP أثناء البناء على GitHub | `8.4` |
 | `SEED_ON_FIRST_DEPLOY` | تشغيل `db:seed` في أول ديبلوي (`true` / `false`) | `true` |
 | `HOSTINGER_PUBLIC_HTML_REDIRECT` | إنشاء `.htaccess` في `public_html` لتحويل الطلبات إلى `public/` | `true` |

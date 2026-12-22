@@ -33,12 +33,12 @@ detect_php() {
   fi
 
   local candidates=(
+    "/usr/bin/php8.5"
     "/usr/bin/php8.4"
-    "/usr/bin/php8.3"
+    "/opt/alt/php85/usr/bin/php"
     "/opt/alt/php84/usr/bin/php"
-    "/opt/alt/php83/usr/bin/php"
+    "php8.5"
     "php8.4"
-    "php8.3"
     "php"
   )
 
@@ -46,7 +46,7 @@ detect_php() {
     if command -v "$bin" >/dev/null 2>&1; then
       local ver_id
       ver_id=$("$bin" -r 'echo PHP_VERSION_ID;' 2>/dev/null || echo "0")
-      if [ "$ver_id" -ge 80300 ] 2>/dev/null; then
+      if [ "$ver_id" -ge 80401 ] 2>/dev/null; then
         echo "$bin"
         return 0
       fi
@@ -61,9 +61,9 @@ echo "==> Using PHP binary: ${PHP_BIN}"
 "$PHP_BIN" -v | head -n 1
 
 PHP_VERSION_ID=$("$PHP_BIN" -r 'echo PHP_VERSION_ID;' 2>/dev/null || echo "0")
-if [ "$PHP_VERSION_ID" -lt 80300 ]; then
-  echo "ERROR: Laravel 13 requires PHP >= 8.3, but detected PHP version ID ${PHP_VERSION_ID}."
-  echo "Set the SSH_PHP_BIN secret to your Hostinger PHP 8.3+ binary path (e.g. /usr/bin/php8.3 or /opt/alt/php83/usr/bin/php)."
+if [ "$PHP_VERSION_ID" -lt 80401 ]; then
+  echo "ERROR: Locked Symfony 8.2 dependencies require PHP >= 8.4.1, but detected PHP version ID ${PHP_VERSION_ID}."
+  echo "Set the SSH_PHP_BIN secret to your Hostinger PHP 8.4+ binary path (e.g. /usr/bin/php8.4 or /opt/alt/php84/usr/bin/php) and select PHP 8.4 in hPanel."
   exit 1
 fi
 
