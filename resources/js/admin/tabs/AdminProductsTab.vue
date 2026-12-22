@@ -317,129 +317,147 @@ defineExpose({ openCreate });
             </table>
         </div>
 
-        <!-- Full Add / Edit Product Modal (with Image Upload + Clipboard Paste!) -->
-        <div
-            v-if="modalOpen"
-            class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="modalOpen = false"
-        >
-            <form
-                @submit.prevent="submitForm"
-                class="w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-3xl p-6 space-y-5 shadow-2xl"
+        <!-- SLEEK SLIDE-OVER SIDE DRAWER FOR ADD / EDIT PRODUCT (with Gallery + Clipboard Paste + Dynamic Attributes!) -->
+        <Transition name="fade">
+            <div
+                v-if="modalOpen"
+                class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs"
+                @click.self="modalOpen = false"
             >
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div>
-                        <h3 class="font-display font-extrabold text-2xl text-[#0D0F13] uppercase">
-                            {{ editingProduct ? t('تعديل المنتج والصور', 'Edit Product & Gallery') : t('إضافة منتج جديد', 'Add New Supplement') }}
-                        </h3>
-                        <p class="text-[11px] text-slate-500">
-                            {{ t('يمكنك رفع الصور من جهازك أو لصقها مباشرة بـ Ctrl+V', 'Upload photos from device or paste directly with Ctrl+V') }}
-                        </p>
-                    </div>
-                    <button type="button" @click="modalOpen = false" class="p-2 rounded-xl bg-slate-100 cursor-pointer">
-                        <X class="w-4 h-4" />
-                    </button>
-                </div>
-
-                <!-- Image Uploader & Clipboard Paste -->
-                <div>
-                    <label class="block text-xs font-extrabold text-[#0D0F13] mb-2">
-                        {{ t('صور المنتج (رفع + لصق Ctrl+V + سحب وإفلات)', 'Product Photos (Upload + Paste Ctrl+V + Drag & Drop)') }}
-                    </label>
-                    <ImageUploader
-                        v-model:primary-image="form.primary_image"
-                        v-model:gallery="form.gallery"
-                        :multiple="true"
-                        :listen-global-paste="true"
-                    />
-                </div>
-
-                <div class="grid sm:grid-cols-2 gap-3.5">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold mb-1">{{ t('اسم المنتج *', 'Product Name *') }}</label>
-                        <input v-model="form.name" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('البراند *', 'Brand *') }}</label>
-                        <input v-model="form.brand" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('التصنيف *', 'Category *') }}</label>
-                        <select v-model="form.category_id" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white">
-                            <option v-for="cat in adminState.categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('السعر الأساسي (EGP) *', 'Regular Price (EGP) *') }}</label>
-                        <input v-model.number="form.regular_price" type="number" min="1" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1 flex items-center justify-between">
-                            <span>{{ t('سعر الخصم (اختياري)', 'Sale Price (optional)') }}</span>
-                            <span v-if="computedDiscount > 0" class="text-[10px] text-rose-600 font-extrabold">-{{ computedDiscount }}%</span>
-                        </label>
-                        <input v-model.number="form.sale_price" type="number" min="1" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('المخزون *', 'Stock *') }}</label>
-                        <input v-model.number="form.stock" type="number" min="0" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('الوزن', 'Weight') }}</label>
-                        <input v-model="form.weight" placeholder="2.27 kg / 300 g" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('عدد الجرعات', 'Servings') }}</label>
-                        <input v-model="form.servings" placeholder="60 Servings" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1">{{ t('الهدف التدريبي', 'Goal Tag') }}</label>
-                        <input v-model="form.goal_tag" placeholder="lean-muscle / fat-loss / strength" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold mb-1">{{ t('وصف مختصر', 'Short Description') }}</label>
-                        <textarea v-model="form.short_description" rows="2" class="w-full p-3 rounded-xl border border-slate-200 text-xs" />
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold mb-1">{{ t('المميزات (ميزة في كل سطر)', 'Highlights (one per line)') }}</label>
-                        <textarea v-model="form.highlightsText" rows="2" class="w-full p-3 rounded-xl border border-slate-200 text-xs" />
-                    </div>
-                </div>
-
-                <!-- Dynamic Attributes & Options Builder -->
-                <ProductOptionsEditor v-model="form.options" />
-
-                <!-- Toggles -->
-                <div class="flex flex-wrap gap-4 pt-1">
-                    <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                        <input v-model="form.is_active" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />
-                        <span>{{ t('مفعّل في المتجر', 'Active in Store') }}</span>
-                    </label>
-                    <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                        <input v-model="form.is_featured" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />
-                        <Star class="w-3.5 h-3.5 text-amber-500" />
-                        <span>{{ t('منتج مميز', 'Featured') }}</span>
-                    </label>
-                    <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                        <input v-model="form.is_bestseller" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />
-                        <Sparkles class="w-3.5 h-3.5 text-[#1C61E7]" />
-                        <span>{{ t('الأكثر مبيعاً', 'Bestseller') }}</span>
-                    </label>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                    <button type="button" @click="modalOpen = false" class="h-11 px-5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer">
-                        {{ t('إلغاء', 'Cancel') }}
-                    </button>
-                    <button
-                        type="submit"
-                        :disabled="formSaving"
-                        class="h-11 px-6 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm cursor-pointer"
+                <Transition name="slide-right" appear>
+                    <form
+                        @submit.prevent="submitForm"
+                        class="fixed inset-y-0 end-0 w-full max-w-2xl bg-white sm:rounded-s-[28px] shadow-[0_24px_64px_rgba(0,0,0,0.45)] flex flex-col overflow-hidden"
                     >
-                        {{ editingProduct ? t('حفظ التعديلات', 'Save Changes') : t('إضافة المنتج', 'Create Product') }}
-                    </button>
-                </div>
-            </form>
-        </div>
+                        <!-- Sticky Sleek Dark Drawer Header -->
+                        <div class="px-6 py-4 bg-[#0D0F13] text-white flex items-center justify-between gap-3 shrink-0">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-display font-extrabold text-xl sm:text-2xl uppercase">
+                                        {{ editingProduct ? t('تعديل المنتج ومعرض الصور', 'Edit Product & Gallery') : t('إضافة منتج جديد', 'Add New Supplement') }}
+                                    </h3>
+                                    <span class="px-2 py-0.5 rounded-md bg-[#FE831C] text-[#0D0F13] text-[10px] font-extrabold tabular-nums">
+                                        {{ form.gallery.length }} {{ t('صور', 'photos') }}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">
+                                    {{ t('ارفع عدة صور للمعرض أو الصق مباشرة بـ Ctrl+V، وخصص الخصائص الديناميكية', 'Upload multiple gallery photos or paste with Ctrl+V, and configure dynamic options') }}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                @click="modalOpen = false"
+                                class="w-9 h-9 rounded-xl bg-white/10 hover:bg-[#FE831C] hover:text-[#0D0F13] text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                            >
+                                <X class="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <!-- Scrollable Drawer Body -->
+                        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+                            <!-- Product Gallery & Clipboard Paste Section -->
+                            <div class="space-y-2">
+                                <label class="block text-xs font-extrabold text-[#0D0F13]">
+                                    {{ t('الصورة الرئيسية ومعرض صور المنتج (رفع متعدد + لصق Ctrl+V + سحب وإفلات)', 'Main Photo & Product Gallery (Multi-Upload + Paste Ctrl+V + Drag & Drop)') }}
+                                </label>
+                                <ImageUploader
+                                    v-model:primary-image="form.primary_image"
+                                    v-model:gallery="form.gallery"
+                                    :multiple="true"
+                                    :listen-global-paste="true"
+                                />
+                            </div>
+
+                            <div class="grid sm:grid-cols-2 gap-3.5">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold mb-1">{{ t('اسم المنتج *', 'Product Name *') }}</label>
+                                    <input v-model="form.name" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#FE831C]" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('البراند *', 'Brand *') }}</label>
+                                    <input v-model="form.brand" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#FE831C]" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('التصنيف *', 'Category *') }}</label>
+                                    <select v-model="form.category_id" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#FE831C]">
+                                        <option v-for="cat in adminState.categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('السعر الأساسي (EGP) *', 'Regular Price (EGP) *') }}</label>
+                                    <input v-model.number="form.regular_price" type="number" min="1" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1 flex items-center justify-between">
+                                        <span>{{ t('سعر الخصم (اختياري)', 'Sale Price (optional)') }}</span>
+                                        <span v-if="computedDiscount > 0" class="text-[10px] text-rose-600 font-extrabold">-{{ computedDiscount }}%</span>
+                                    </label>
+                                    <input v-model.number="form.sale_price" type="number" min="1" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('المخزون *', 'Stock *') }}</label>
+                                    <input v-model.number="form.stock" type="number" min="0" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('الوزن', 'Weight') }}</label>
+                                    <input v-model="form.weight" placeholder="2.27 kg / 300 g" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('عدد الجرعات', 'Servings') }}</label>
+                                    <input v-model="form.servings" placeholder="60 Servings" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold mb-1">{{ t('الهدف التدريبي', 'Goal Tag') }}</label>
+                                    <input v-model="form.goal_tag" placeholder="lean-muscle / fat-loss / strength" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold mb-1">{{ t('وصف مختصر', 'Short Description') }}</label>
+                                    <textarea v-model="form.short_description" rows="2" class="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold mb-1">{{ t('المميزات (ميزة في كل سطر)', 'Highlights (one per line)') }}</label>
+                                    <textarea v-model="form.highlightsText" rows="2" class="w-full p-3 rounded-xl border border-slate-200 text-xs" />
+                                </div>
+                            </div>
+
+                            <!-- Dynamic Attributes & Options Builder -->
+                            <ProductOptionsEditor v-model="form.options" />
+
+                            <!-- Toggles -->
+                            <div class="flex flex-wrap gap-4 pt-1">
+                                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                                    <input v-model="form.is_active" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />
+                                    <span>{{ t('مفعّل في المتجر', 'Active in Store') }}</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                                    <input v-model="form.is_featured" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />
+                                    <Star class="w-3.5 h-3.5 text-amber-500" />
+                                    <span>{{ t('منتج مميز', 'Featured') }}</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                                    <input v-model="form.is_bestseller" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />
+                                    <Sparkles class="w-3.5 h-3.5 text-[#1C61E7]" />
+                                    <span>{{ t('الأكثر مبيعاً', 'Bestseller') }}</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Sticky Bottom Action Bar -->
+                        <div class="px-6 py-4 bg-[#F8F9FB] border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
+                            <button type="button" @click="modalOpen = false" class="h-11 px-5 rounded-xl bg-white border border-slate-200 text-xs font-bold cursor-pointer">
+                                {{ t('إلغاء', 'Cancel') }}
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="formSaving"
+                                class="h-11 px-7 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm shadow-lg shadow-[#FE831C]/25 cursor-pointer transition-colors"
+                            >
+                                {{ editingProduct ? t('حفظ التعديلات', 'Save Changes') : t('إضافة المنتج', 'Create Product') }}
+                            </button>
+                        </div>
+                    </form>
+                </Transition>
+            </div>
+        </Transition>
     </div>
 </template>

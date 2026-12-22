@@ -50,12 +50,33 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=Lexend+Deca:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>document.documentElement.classList.add('js-booting');</script>
+    <style>
+        #app-preloader { display: none; }
+        .js-booting #ssr-fallback { display: none !important; }
+        .js-booting #app-preloader {
+            display: flex !important;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #0D0F13;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+        }
+        @keyframes ns-spin { to { transform: rotate(360deg); } }
+    </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F6F7F9] text-[#181A20] antialiased">
-    {{-- Full Semantic Server-Side Rendered Content inside #app so Googlebot, ChatGPT, Perplexity & Claude read 100% of page facts without JS; Vue mounts and hydrates seamlessly --}}
+    {{-- Full Semantic Server-Side Rendered Content inside #app so Googlebot, ChatGPT, Perplexity & Claude read 100% of page facts without JS; JS users see instant branded preloader with zero text flash --}}
     <div id="app">
-        <main style="max-width: 1120px; margin: 0 auto; padding: 32px 20px; font-family: 'Lexend Deca', 'Cairo', sans-serif; color: #181A20;">
+        <div id="app-preloader" aria-hidden="true">
+            <img src="/images/brand/logo.png" alt="Nutrition Shop" style="height:56px;width:auto;object-fit:contain;background:#fff;padding:6px;border-radius:14px;">
+            <div style="width:28px;height:28px;border:3px solid rgba(254,131,28,0.22);border-top-color:#FE831C;border-radius:999px;animation:ns-spin 0.7s linear infinite;"></div>
+        </div>
+        <main id="ssr-fallback" style="max-width: 1120px; margin: 0 auto; padding: 32px 20px; font-family: 'Lexend Deca', 'Cairo', sans-serif; color: #181A20;">
             <header style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0;">
                 <a href="{{ ($seo['lang'] ?? 'en') === 'ar' ? '/ar' : '/' }}" style="font-weight: 800; font-size: 20px; color: #0D0F13; text-decoration: none;">NUTRITION SHOP Egypt</a>
                 <nav aria-label="Main Navigation" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px;">

@@ -1,6 +1,18 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { Upload, ClipboardPaste, Star, Trash2, Link2, Loader2, ImagePlus, Check } from 'lucide-vue-next';
+import {
+    Upload,
+    ClipboardPaste,
+    Star,
+    Trash2,
+    Link2,
+    Loader2,
+    ImagePlus,
+    Check,
+    ChevronLeft,
+    ChevronRight,
+    Images,
+} from 'lucide-vue-next';
 import { useAdminStore } from '../useAdminStore';
 
 const props = defineProps({
@@ -186,6 +198,15 @@ const removeImage = (url) => {
     emit('update:gallery', next);
 };
 
+const moveImage = (idx, delta) => {
+    const next = [...images.value];
+    const targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= next.length) return;
+    [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+    emit('update:primaryImage', next[0] || '');
+    emit('update:gallery', next);
+};
+
 onMounted(() => {
     if (props.listenGlobalPaste && typeof window !== 'undefined') {
         window.addEventListener('paste', handlePasteEvent);
@@ -297,42 +318,96 @@ onUnmounted(() => {
             </button>
         </div>
 
-        <!-- Gallery Thumbnails Preview -->
-        <div v-if="images.length" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-            <div
-                v-for="img in images"
-                :key="img"
-                class="relative group rounded-xl border-2 bg-white p-1.5 aspect-square flex items-center justify-center overflow-hidden transition-all"
-                :class="img === primaryImage ? 'border-[#FE831C] shadow-sm' : 'border-slate-200'"
-            >
-                <img :src="img" alt="Preview" class="w-full h-full object-contain rounded-lg" />
-
-                <span
-                    v-if="img === primaryImage"
-                    class="absolute top-1 start-1 px-1.5 py-0.5 rounded-md bg-[#FE831C] text-[#0D0F13] text-[9px] font-extrabold"
-                >
-                    {{ t('رئيسية', 'Main') }}
+        <!-- Gallery Thumbnails Preview & Reorder -->
+        <div v-if="images.length" class="space-y-2.5 pt-1">
+            <div class="flex items-center justify-between text-[11px]">
+                <span class="font-extrabold text-[#0D0F13] flex items-center gap-1.5">
+                    <Images class="w-3.5 h-3.5 text-[#FE831C]" />
+                    <span>{{ multiple ? t(`معرض صور المنتج (${images.length} صورة)`, `Product Gallery (${images.length} photos)`) : t('الصورة المختارة', 'Selected Image') }}</span>
                 </span>
+                <button
+                    v-if="multiple"
+                    type="button"
+                    @click="fileInput?.click()"
+                    class="font-extrabold text-[#1C61E7] hover:underline cursor-pointer"
+                >
+                    + {{ t('إضافة صور أخرى للمعرض', 'Add More to Gallery') }}
+                </button>
+            </div>
 
-                <div class="absolute inset-x-1 bottom-1 flex items-center justify-between gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                    <button
-                        v-if="multiple && img !== primaryImage"
-                        type="button"
-                        @click="setAsPrimary(img)"
-                        class="h-7 px-2 rounded-lg bg-[#0D0F13]/90 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                        :title="t('تعيين كصورة رئيسية', 'Set as primary')"
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                <div
+                    v-for="(img, idx) in images"
+                    :key="img"
+                    class="relative group rounded-xl border-2 bg-white p-1.5 aspect-square flex items-center justify-center overflow-hidden transition-all"
+                    :class="img === primaryImage ? 'border-[#FE831C] shadow-sm' : 'border-slate-200'"
+                >
+                    <img :src="img" alt="Preview" class="w-full h-full object-contain rounded-lg" />
+
+                    <span
+                        v-if="img === primaryImage"
+                        class="absolute top-1 start-1 px-1.5 py-0.5 rounded-md bg-[#FE831C] text-[#0D0F13] text-[9px] font-extrabold shadow-xs"
                     >
-                        <Star class="w-3 h-3 text-[#FE831C]" />
-                    </button>
-                    <button
-                        type="button"
-                        @click="removeImage(img)"
-                        class="h-7 w-7 ms-auto rounded-lg bg-rose-600/95 text-white flex items-center justify-center cursor-pointer"
-                        :title="t('حذف الصورة', 'Remove image')"
+                        {{ t('رئيسية', 'Main') }}
+                    </span>
+                    <span
+                        v-else
+                        class="absolute top-1 start-1 px-1.5 py-0.5 rounded-md bg-black/60 text-white text-[9px] font-bold tabular-nums"
                     >
-                        <Trash2 class="w-3.5 h-3.5" />
-                    </button>
+                        #{{ idx + 1 }}
+                    </span>
+
+                    <div class="absolute inset-x-1 bottom-1 flex items-center justify-between gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <div v-if="multiple" class="flex items-center gap-0.5">
+                            <button
+                                v-if="idx > 0"
+                                type="button"
+                                @click="moveImage(idx, -1)"
+                                class="h-6 w-6 rounded-md bg-[#0D0F13]/85 text-white flex items-center justify-center cursor-pointer"
+                                :title="t('تحريك للخلف', 'Move Earlier')"
+                            >
+                                <ChevronLeft class="w-3.5 h-3.5 rtl:rotate-180" />
+                            </button>
+                            <button
+                                v-if="idx < images.length - 1"
+                                type="button"
+                                @click="moveImage(idx, 1)"
+                                class="h-6 w-6 rounded-md bg-[#0D0F13]/85 text-white flex items-center justify-center cursor-pointer"
+                                :title="t('تحريك للأمام', 'Move Later')"
+                            >
+                                <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
+                            </button>
+                            <button
+                                v-if="img !== primaryImage"
+                                type="button"
+                                @click="setAsPrimary(img)"
+                                class="h-6 w-6 rounded-md bg-[#FE831C] text-[#0D0F13] flex items-center justify-center cursor-pointer"
+                                :title="t('تعيين كصورة رئيسية', 'Set as Main Cover')"
+                            >
+                                <Star class="w-3 h-3 fill-current" />
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            @click="removeImage(img)"
+                            class="h-6 w-6 ms-auto rounded-md bg-rose-600/95 text-white flex items-center justify-center cursor-pointer"
+                            :title="t('حذف الصورة', 'Remove image')"
+                        >
+                            <Trash2 class="w-3 h-3" />
+                        </button>
+                    </div>
                 </div>
+
+                <!-- Quick "+" Tile inside Gallery Grid -->
+                <button
+                    v-if="multiple"
+                    type="button"
+                    @click="fileInput?.click()"
+                    class="rounded-xl border-2 border-dashed border-slate-300 hover:border-[#FE831C] bg-[#F8F9FB] aspect-square flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-[#FE831C] cursor-pointer transition-colors"
+                >
+                    <ImagePlus class="w-5 h-5" />
+                    <span class="text-[10px] font-bold">{{ t('أضف صورة', 'Add Photo') }}</span>
+                </button>
             </div>
         </div>
     </div>
