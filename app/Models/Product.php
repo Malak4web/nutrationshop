@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Product extends Model
+{
+    protected $fillable = [
+        'wp_id',
+        'category_id',
+        'name',
+        'slug',
+        'wp_slug',
+        'brand',
+        'regular_price',
+        'sale_price',
+        'price',
+        'discount_percent',
+        'short_description',
+        'description',
+        'primary_image',
+        'gallery',
+        'highlights',
+        'servings',
+        'weight',
+        'goal_tag',
+        'stock',
+        'rating',
+        'reviews_count',
+        'is_featured',
+        'is_bestseller',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'regular_price' => 'float',
+        'sale_price' => 'float',
+        'price' => 'float',
+        'rating' => 'float',
+        'gallery' => 'array',
+        'highlights' => 'array',
+        'is_featured' => 'boolean',
+        'is_bestseller' => 'boolean',
+        'is_active' => 'boolean',
+    ];
+
+    protected $appends = ['savings_amount', 'display_image', 'display_gallery'];
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function getSavingsAmountAttribute(): float
+    {
+        if ($this->sale_price && $this->regular_price > $this->sale_price) {
+            return round($this->regular_price - $this->sale_price, 2);
+        }
+
+        return 0.0;
+    }
+
+    public function getDisplayImageAttribute(): ?string
+    {
+        if ($this->primary_image && str_starts_with($this->primary_image, '/images/') && file_exists(public_path(ltrim($this->primary_image, '/')))) {
+            return $this->primary_image;
+        }
+
+        $gallery = $this->gallery ?? [];
+
+        return $gallery[0] ?? $this->primary_image;
+    }
+
+    public function getDisplayGalleryAttribute(): array
+    {
+        $gallery = $this->gallery ?? [];
+        $resolved = [];
+
+        foreach ($gallery as $item) {
+            if (is_array($item)) {
+                $local = $item['local'] ?? null;
+                $remote = $item['remote'] ?? null;
+                if ($local && file_exists(public_path(ltrim($local, '/')))) {
+                    $resolved[] = $local;
+                } elseif ($remote) {
+                    $resolved[] = $remote;
+                }
+            } elseif (is_string($item)) {
+                $resolved[] = $item;
+            }
+        }
+
+        if (empty($resolved) && $this->display_image) {
+            $resolved[] = $this->display_image;
+        }
+
+        return array_values(array_unique($resolved));
+    }
+}

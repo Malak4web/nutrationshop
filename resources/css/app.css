@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+:root {
+    --ns-orange: #FE831C;
+    --ns-orange-dark: #E06B0A;
+    --ns-blue: #1C61E7;
+    --ns-blue-soft: #E1EBFF;
+    --ns-obsidian: #0D0F13;
+    --ns-charcoal: #161920;
+    --ns-canvas: #F6F7F9;
+    --ns-white: #FFFFFF;
+    --ns-ink: #181A20;
+    --ns-muted: #5C6370;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        font-family: 'Lexend Deca', 'Cairo', system-ui, sans-serif;
+    }
+
+    html[dir='rtl'] {
+        font-family: 'Cairo', 'Lexend Deca', system-ui, sans-serif;
+    }
+
+    ::selection {
+        background-color: #FE831C;
+        color: #0D0F13;
+    }
+
+    body {
+        background-color: var(--ns-canvas);
+        color: var(--ns-ink);
+        overflow-x: hidden;
+    }
+}
+
+.font-display {
+    font-family: 'Barlow Condensed', 'Cairo', sans-serif;
+    letter-spacing: -0.02em;
+}
+
+html[dir='rtl'] .font-display {
+    font-family: 'Cairo', sans-serif;
+    letter-spacing: 0;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0D0F13;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #333844;
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #FE831C;
+}
+
+/* Smooth Drawer & Modal Transitions */
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+.slide-right-enter-active,
+.slide-right-leave-active {
+    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.slide-right-enter-from,
+.slide-right-leave-to {
+    transform: translateX(100%);
+}
+
+html[dir='rtl'] .slide-right-enter-from,
+html[dir='rtl'] .slide-right-leave-to {
+    transform: translateX(-100%);
+}
+
+/* Subtle athletic diagonal texture for dark hero bands */
+.hero-mesh {
+    background-color: #0D0F13;
+    background-image:
+        radial-gradient(circle at 82% 24%, rgba(254, 131, 28, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 18% 82%, rgba(28, 97, 231, 0.18) 0%, transparent 44%);
+}

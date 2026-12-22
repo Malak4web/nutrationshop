@@ -1,0 +1,89 @@
+<script setup>
+import { Phone, MessageCircle, Truck, ShieldCheck, Clock, MapPin } from 'lucide-vue-next';
+import { useStore } from '../store/useStore';
+
+const { state, buildWhatsAppOrderUrl } = useStore();
+</script>
+
+<template>
+    <div>
+        <section class="hero-mesh text-white py-14">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                <h1 class="font-display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight">
+                    Authenticity & <span class="text-[#FE831C]">24/7 Egypt Support</span>
+                </h1>
+                <p class="text-slate-300 text-sm sm:text-base max-w-2xl">
+                    NUTRITION SHOP — Strength Starts Here. We deliver 100% factory-sealed, authentic international & Egyptian sports nutrition across all 27 governorates with Cash on Delivery and direct specialist support.
+                </p>
+            </div>
+        </section>
+
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-5 space-y-4">
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 space-y-4">
+                    <h2 class="font-display font-extrabold text-2xl text-[#0D0F13] uppercase">Direct Contact</h2>
+
+                    <a
+                        :href="`tel:${state.store.phone.replace(/\s+/g, '')}`"
+                        class="flex items-center gap-3.5 p-4 rounded-2xl bg-[#F6F7F9] hover:bg-[#E1EBFF] transition-colors"
+                    >
+                        <div class="w-11 h-11 rounded-xl bg-[#1C61E7] text-white flex items-center justify-center shrink-0">
+                            <Phone class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-[#5C6370]">24/7 Hotline</div>
+                            <div class="text-base font-extrabold text-[#0D0F13] tabular-nums">{{ state.store.phone }}</div>
+                        </div>
+                    </a>
+
+                    <a
+                        :href="buildWhatsAppOrderUrl('Hello Nutrition Shop! I have a question about supplements.')"
+                        target="_blank"
+                        rel="noopener"
+                        class="flex items-center gap-3.5 p-4 rounded-2xl bg-[#25D366]/12 hover:bg-[#25D366]/20 transition-colors"
+                    >
+                        <div class="w-11 h-11 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0">
+                            <MessageCircle class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-[#128C7E]">WhatsApp Supplement Coach</div>
+                            <div class="text-base font-extrabold text-[#0D0F13]">Instant Chat & Ordering</div>
+                        </div>
+                    </a>
+
+                    <div class="flex items-center gap-3 text-xs text-[#5C6370] pt-2">
+                        <MapPin class="w-4 h-4 text-[#FE831C] shrink-0" />
+                        <span>Serving Cairo, Giza, Alexandria, Delta, Canal Cities, Upper Egypt & Red Sea</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-5">
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-5">
+                    <h2 class="font-display font-extrabold text-2xl text-[#0D0F13] uppercase">
+                        All-Egypt Shipping & Guarantee
+                    </h2>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-[#F6F7F9] space-y-1.5">
+                            <Truck class="w-5 h-5 text-[#FE831C]" />
+                            <div class="font-bold text-sm text-[#0D0F13]">Cairo & Giza Express</div>
+                            <p class="text-xs text-[#5C6370]">Same-day or next-day courier delivery right to your doorstep.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#F6F7F9] space-y-1.5">
+                            <Clock class="w-5 h-5 text-[#1C61E7]" />
+                            <div class="font-bold text-sm text-[#0D0F13]">All Other Governorates</div>
+                            <p class="text-xs text-[#5C6370]">24–48 hours fast shipping across Egypt. Free shipping over 2,500 EGP.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-[#F6F7F9] space-y-1.5 sm:col-span-2">
+                            <ShieldCheck class="w-5 h-5 text-emerald-600" />
+                            <div class="font-bold text-sm text-[#0D0F13]">100% Sealed Authenticity Pledge</div>
+                            <p class="text-xs text-[#5C6370]">
+                                Every supplement from Kevin Levrone, Azgard, Nutrex, MuscleTech, Redcon1, NOW Foods, Cooper Pharma, and Vertex is inspected before dispatch. You can verify the factory seal upon delivery before paying.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</template>

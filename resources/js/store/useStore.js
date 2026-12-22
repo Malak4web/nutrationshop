@@ -1,0 +1,338 @@
+import { reactive, computed } from 'vue';
+import { messages } from '../i18n';
+
+const savedCart = (() => {
+    try {
+        return JSON.parse(localStorage.getItem('ns_cart_v1') || '[]');
+    } catch {
+        return [];
+    }
+})();
+
+const savedWishlist = (() => {
+    try {
+        return JSON.parse(localStorage.getItem('ns_wishlist_v1') || '[]');
+    } catch {
+        return [];
+    }
+})();
+
+const state = reactive({
+    loading: true,
+    lang: localStorage.getItem('ns_lang') || 'en',
+    view: 'store', // 'store' | 'admin'
+    store: {
+        name: 'NUTRITION SHOP',
+        tagline: 'Strength Starts Here',
+        tagline_ar: 'القوة تبدأ من هنا',
+        phone: '+20 122 828 8658',
+        whatsapp: '201228288658',
+        currency: 'EGP',
+        logo: '/images/brand/logo.png',
+        free_shipping_threshold: 2500,
+        free_shaker_threshold: 3500,
+        flat_shipping_fee: 75,
+    },
+    categories: [],
+    products: [],
+    featured: [],
+    flashDeals: [],
+    brands: [],
+    coupons: [],
+    stats: {
+        total_products: 0,
+        total_categories: 0,
+        on_sale_count: 0,
+        max_discount: 0,
+    },
+    cart: savedCart,
+    wishlist: savedWishlist,
+    compareIds: [],
+    appliedCoupon: null,
+    couponDiscount: 0,
+    cartOpen: false,
+    compareOpen: false,
+    activeProduct: null,
+    toasts: [],
+});
+
+function persistCart() {
+    localStorage.setItem('ns_cart_v1', JSON.stringify(state.cart));
+}
+
+function persistWishlist() {
+    localStorage.setItem('ns_wishlist_v1', JSON.stringify(state.wishlist));
+}
+
+export function useStore() {
+    const t = (key) => messages[state.lang]?.[key] ?? messages.en[key] ?? key;
+
+    const formatPrice = (val) => {
+        const num = Number(val || 0);
+        return new Intl.NumberFormat('en-US', {
+            maximumFractionDigits: 0,
+        }).format(num) + ' ' + t('egp');
+    };
+
+    const setLang = (lang) => {
+        state.lang = lang;
+        localStorage.setItem('ns_lang', lang);
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    };
+
+    const toggleLang = () => {
+        setLang(state.lang === 'en' ? 'ar' : 'en');
+    };
+
+    const notify = (text, tone = 'success') => {
+        const id = Date.now() + Math.random();
+        state.toasts.push({ id, text, tone });
+        setTimeout(() => {
+            const idx = state.toasts.findIndex((i) => i.id === id);
+            if (idx !== -1) state.toasts.splice(idx, 1);
+        }, 3200);
+    };
+
+    const bootstrap = async () => {
+        state.loading = true;
+        setLang(state.lang);
+        try {
+            const res = await fetch('/api/store/bootstrap');
+            const data = await res.json();
+            state.store = { ...state.store, ...data.store };
+            state.categories = data.categories || [];
+            state.products = data.products || [];
+            state.featured = data.featured || [];
+            state.flashDeals = data.flash_deals || [];
+            state.brands = data.brands || [];
+            state.coupons = data.coupons || [];
+            state.stats = data.stats || state.stats;
+        } catch (err) {
+            console.error('Bootstrap failed:', err);
+            notify('Could not load store catalog.', 'error');
+        } finally {
+            state.loading = false;
+        }
+    };
+
+    const addToCart = (product, qty = 1, openDrawer = true) => {
+        const existing = state.cart.find((c) => c.product_id === product.id);
+        if (existing) {
+            existing.quantity = Math.min(20, existing.quantity + qty);
+        } else {
+            state.cart.push({
+                product_id: product.id,
+                name: product.name,
+                brand: product.brand,
+                price: Number(product.price),
+                regular_price: Number(product.regular_price),
+                image: product.display_image || product.primary_image,
+                servings: product.servings,
+                quantity: qty,
+            });
+        }
+        persistCart();
+        recalcCoupon();
+        notify(
+            state.lang === 'ar'
+                ? `تم إضافة ${product.name} للسلة`
+                : `Added ${product.name} to cart`
+        );
+        if (openDrawer) {
+            state.cartOpen = true;
+        }
+    };
+
+    const addStackToCart = async (items) => {
+        items.forEach((p) => addToCart(p, 1, false));
+        await applyCouponCode('STACK10', true);
+        state.cartOpen = true;
+        notify(
+            state.lang === 'ar'
+                ? 'تم إضافة الكورس بالكامل وتفعيل خصم 10% (STACK10)!'
+                : 'Complete stack added & 10% bundle discount (STACK10) applied!'
+        );
+    };
+
+    const updateQty = (productId, delta) => {
+        const item = state.cart.find((c) => c.product_id === productId);
+        if (!item) return;
+        item.quantity += delta;
+        if (item.quantity <= 0) {
+            removeFromCart(productId);
+            return;
+        }
+        persistCart();
+        recalcCoupon();
+    };
+
+    const removeFromCart = (productId) => {
+        const idx = state.cart.findIndex((c) => c.product_id === productId);
+        if (idx !== -1) {
+            state.cart.splice(idx, 1);
+            persistCart();
+            recalcCoupon();
+        }
+    };
+
+    const clearCart = () => {
+        state.cart.splice(0, state.cart.length);
+        state.appliedCoupon = null;
+        state.couponDiscount = 0;
+        persistCart();
+    };
+
+    const toggleWishlist = (productId) => {
+        const idx = state.wishlist.indexOf(productId);
+        if (idx === -1) {
+            state.wishlist.push(productId);
+            notify(state.lang === 'ar' ? 'تمت الإضافة للمفضلة' : 'Saved to wishlist');
+        } else {
+            state.wishlist.splice(idx, 1);
+        }
+        persistWishlist();
+    };
+
+    const toggleCompare = (productId) => {
+        const idx = state.compareIds.indexOf(productId);
+        if (idx !== -1) {
+            state.compareIds.splice(idx, 1);
+            return;
+        }
+        if (state.compareIds.length >= 3) {
+            notify(
+                state.lang === 'ar'
+                    ? 'يمكنك مقارنة 3 منتجات كحد أقصى في نفس الوقت'
+                    : 'Compare up to 3 products side-by-side',
+                'info'
+            );
+            return;
+        }
+        state.compareIds.push(productId);
+    };
+
+    const cartCount = computed(() => state.cart.reduce((sum, i) => sum + i.quantity, 0));
+    const cartSubtotal = computed(() =>
+        state.cart.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0)
+    );
+
+    const recalcCoupon = () => {
+        if (!state.appliedCoupon) {
+            state.couponDiscount = 0;
+            return;
+        }
+        if (cartSubtotal.value < Number(state.appliedCoupon.min_order_amount || 0)) {
+            state.appliedCoupon = null;
+            state.couponDiscount = 0;
+            return;
+        }
+        if (state.appliedCoupon.type === 'percent') {
+            state.couponDiscount = Math.round(
+                cartSubtotal.value * (Number(state.appliedCoupon.value) / 100)
+            );
+        } else {
+            state.couponDiscount = Math.min(Number(state.appliedCoupon.value), cartSubtotal.value);
+        }
+    };
+
+    const applyCouponCode = async (code, silent = false) => {
+        if (!code || !code.trim()) return false;
+        try {
+            const res = await fetch('/api/store/coupons/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ code: code.trim(), subtotal: cartSubtotal.value }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.valid) {
+                if (!silent) notify(data.message || 'Invalid promo code', 'error');
+                return false;
+            }
+            state.appliedCoupon = data.coupon;
+            state.couponDiscount = Number(data.discount_amount);
+            if (!silent) {
+                notify(`Promo ${data.coupon.code} applied! (-${formatPrice(data.discount_amount)})`);
+            }
+            return true;
+        } catch {
+            if (!silent) notify('Could not verify promo code.', 'error');
+            return false;
+        }
+    };
+
+    const removeCoupon = () => {
+        state.appliedCoupon = null;
+        state.couponDiscount = 0;
+    };
+
+    const afterDiscount = computed(() => Math.max(0, cartSubtotal.value - state.couponDiscount));
+    const shippingFee = computed(() => {
+        if (cartSubtotal.value === 0) return 0;
+        return afterDiscount.value >= state.store.free_shipping_threshold
+            ? 0
+            : state.store.flat_shipping_fee;
+    });
+    const cartTotal = computed(() => afterDiscount.value + shippingFee.value);
+    const freeShakerUnlocked = computed(
+        () => afterDiscount.value >= state.store.free_shaker_threshold
+    );
+
+    const compareProducts = computed(() =>
+        state.compareIds
+            .map((id) => state.products.find((p) => p.id === id))
+            .filter(Boolean)
+    );
+
+    const buildWhatsAppOrderUrl = (customText = null) => {
+        let text = customText;
+        if (!text) {
+            const lines = [
+                'Hello Nutrition Shop! I would like to order:',
+                ...state.cart.map(
+                    (i) => `• ${i.name} × ${i.quantity} (${i.price * i.quantity} EGP)`
+                ),
+                `Subtotal: ${cartSubtotal.value} EGP`,
+            ];
+            if (state.appliedCoupon) {
+                lines.push(`Promo (${state.appliedCoupon.code}): -${state.couponDiscount} EGP`);
+            }
+            lines.push(
+                `Shipping: ${shippingFee.value === 0 ? 'FREE' : shippingFee.value + ' EGP'}`
+            );
+            if (freeShakerUnlocked.value) {
+                lines.push('Gift: FREE Pro Shaker Bottle');
+            }
+            lines.push(`Total: ${cartTotal.value} EGP`);
+            text = lines.join('\n');
+        }
+        return `https://wa.me/${state.store.whatsapp}?text=${encodeURIComponent(text)}`;
+    };
+
+    return {
+        state,
+        t,
+        formatPrice,
+        setLang,
+        toggleLang,
+        notify,
+        bootstrap,
+        addToCart,
+        addStackToCart,
+        updateQty,
+        removeFromCart,
+        clearCart,
+        toggleWishlist,
+        toggleCompare,
+        applyCouponCode,
+        removeCoupon,
+        cartCount,
+        cartSubtotal,
+        afterDiscount,
+        shippingFee,
+        cartTotal,
+        freeShakerUnlocked,
+        compareProducts,
+        buildWhatsAppOrderUrl,
+    };
+}
