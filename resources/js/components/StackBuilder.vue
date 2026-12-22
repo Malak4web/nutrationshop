@@ -92,22 +92,22 @@ onMounted(fetchStack);
                     </div>
                 </div>
 
-                <!-- Goal Tabs -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-8">
+                <!-- Goal Tabs (Horizontal Swipe Pills on Mobile) -->
+                <div class="flex overflow-x-auto no-scrollbar gap-2 pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-5 lg:gap-2.5 mb-6 sm:mb-8">
                     <button
                         v-for="g in goals"
                         :key="g.id"
                         type="button"
                         @click="selectedGoal = g.id"
-                        class="p-3.5 rounded-xl border text-start flex items-center gap-3 cursor-pointer transition-all"
+                        class="shrink-0 lg:shrink px-4 py-3 sm:p-3.5 rounded-xl border text-start flex items-center gap-2.5 sm:gap-3 cursor-pointer transition-all"
                         :class="
                             selectedGoal === g.id
                                 ? 'bg-[#FE831C] border-[#FE831C] text-[#0D0F13] shadow-[0_8px_24px_rgba(254,131,28,0.28)]'
                                 : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
                         "
                     >
-                        <component :is="g.icon" class="w-5 h-5 shrink-0" />
-                        <span class="text-xs sm:text-sm font-bold leading-tight">
+                        <component :is="g.icon" class="w-4.5 h-4.5 sm:w-5 sm:h-5 shrink-0" />
+                        <span class="text-xs sm:text-sm font-bold whitespace-nowrap lg:whitespace-normal leading-tight">
                             {{ state.lang === 'ar' ? g.labelAr : g.labelEn }}
                         </span>
                     </button>

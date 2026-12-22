@@ -99,9 +99,9 @@ onMounted(() => loadProduct(route.params.slug));
         <template v-else>
             <!-- Breadcrumbs -->
             <nav class="flex items-center flex-wrap gap-2 text-xs font-semibold text-[#5C6370] mb-6">
-                <RouterLink to="/" class="hover:text-[#FE831C]">Home</RouterLink>
+                <RouterLink to="/" class="hover:text-[#FE831C]">{{ state.lang === 'ar' ? 'الرئيسية' : 'Home' }}</RouterLink>
                 <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
-                <RouterLink to="/categories" class="hover:text-[#FE831C]">Categories</RouterLink>
+                <RouterLink to="/categories" class="hover:text-[#FE831C]">{{ state.lang === 'ar' ? 'التصنيفات' : 'Categories' }}</RouterLink>
                 <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
                 <RouterLink
                     v-if="product.category"
@@ -111,7 +111,7 @@ onMounted(() => loadProduct(route.params.slug));
                     {{ state.lang === 'ar' && product.category.name_ar ? product.category.name_ar : product.category.name }}
                 </RouterLink>
                 <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
-                <span class="text-[#0D0F13] truncate max-w-xs">{{ product.name }}</span>
+                <span dir="ltr" class="text-[#0D0F13] truncate max-w-xs">{{ product.name }}</span>
             </nav>
 
             <!-- Main 2-Column Showcase -->
@@ -124,9 +124,10 @@ onMounted(() => loadProduct(route.params.slug));
                     >
                         <span
                             v-if="product.discount_percent > 0"
+                            dir="ltr"
                             class="absolute top-5 start-5 z-10 px-3.5 py-1.5 rounded-xl bg-[#FE831C] text-[#0D0F13] text-xs font-extrabold tabular-nums"
                         >
-                            -{{ product.discount_percent }}% OFF
+                            -{{ product.discount_percent }}%
                         </span>
                         <img
                             :src="activeImg"
@@ -174,11 +175,12 @@ onMounted(() => loadProduct(route.params.slug));
                             </RouterLink>
                             <span class="flex items-center gap-1 text-xs font-bold text-amber-500 ms-auto tabular-nums">
                                 <Star class="w-4 h-4 fill-current" />
-                                {{ product.rating }} ({{ product.reviews_count }} reviews)
+                                <span>{{ product.rating }}</span>
+                                <span class="text-[#5C6370] font-semibold">({{ product.reviews_count }} {{ state.lang === 'ar' ? 'تقييم' : 'reviews' }})</span>
                             </span>
                         </div>
 
-                        <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-[#0D0F13] leading-tight">
+                        <h1 dir="ltr" class="font-display font-extrabold text-2xl sm:text-4xl text-[#0D0F13] rtl:text-right leading-tight">
                             {{ product.name }}
                         </h1>
 
@@ -206,17 +208,17 @@ onMounted(() => loadProduct(route.params.slug));
                         <!-- Key Specs Pills -->
                         <div class="grid grid-cols-3 gap-2.5 text-center">
                             <div class="p-3 rounded-xl bg-[#F6F7F9] border border-slate-100">
-                                <div class="text-[11px] text-[#5C6370]">Servings</div>
-                                <div class="font-bold text-xs sm:text-sm text-[#0D0F13] mt-0.5">{{ product.servings || 'Standard' }}</div>
+                                <div class="text-[11px] text-[#5C6370]">{{ state.lang === 'ar' ? 'الحصص' : 'Servings' }}</div>
+                                <div dir="ltr" class="font-bold text-xs sm:text-sm text-[#0D0F13] mt-0.5">{{ product.servings || 'Standard' }}</div>
                             </div>
                             <div class="p-3 rounded-xl bg-[#F6F7F9] border border-slate-100">
-                                <div class="text-[11px] text-[#5C6370]">Net Size</div>
-                                <div class="font-bold text-xs sm:text-sm text-[#0D0F13] mt-0.5">{{ product.weight || 'Sealed' }}</div>
+                                <div class="text-[11px] text-[#5C6370]">{{ state.lang === 'ar' ? 'الحجم الصافي' : 'Net Size' }}</div>
+                                <div dir="ltr" class="font-bold text-xs sm:text-sm text-[#0D0F13] mt-0.5">{{ product.weight || 'Sealed' }}</div>
                             </div>
                             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                                <div class="text-[11px] text-emerald-700">Availability</div>
+                                <div class="text-[11px] text-emerald-700">{{ state.lang === 'ar' ? 'التوفر' : 'Availability' }}</div>
                                 <div class="font-bold text-xs sm:text-sm text-emerald-800 mt-0.5 tabular-nums">
-                                    {{ product.stock > 0 ? `In Stock (${product.stock})` : 'Out of Stock' }}
+                                    {{ product.stock > 0 ? (state.lang === 'ar' ? `متوفر (${product.stock})` : `In Stock (${product.stock})`) : (state.lang === 'ar' ? 'نفذت الكمية' : 'Out of Stock') }}
                                 </div>
                             </div>
                         </div>
@@ -229,7 +231,7 @@ onMounted(() => loadProduct(route.params.slug));
                                 class="flex items-center gap-2.5 text-sm font-semibold text-[#181A20]"
                             >
                                 <CheckCircle2 class="w-4.5 h-4.5 text-[#FE831C] shrink-0" />
-                                <span>{{ h }}</span>
+                                <span dir="ltr">{{ h }}</span>
                             </li>
                         </ul>
 
@@ -347,9 +349,9 @@ onMounted(() => loadProduct(route.params.slug));
                 <div class="flex border-b border-slate-200 overflow-x-auto">
                     <button
                         v-for="tabItem in [
-                            { id: 'overview', label: 'Description & Formula' },
-                            { id: 'usage', label: 'Suggested Usage' },
-                            { id: 'shipping', label: 'Egypt Shipping & Authenticity' },
+                            { id: 'overview', label: state.lang === 'ar' ? 'الوصف والتركيبة' : 'Description & Formula' },
+                            { id: 'usage', label: state.lang === 'ar' ? 'طريقة الاستخدام' : 'Suggested Usage' },
+                            { id: 'shipping', label: state.lang === 'ar' ? 'الشحن والضمان في مصر' : 'Egypt Shipping & Authenticity' },
                         ]"
                         :key="tabItem.id"
                         type="button"
@@ -398,23 +400,50 @@ onMounted(() => loadProduct(route.params.slug));
             </div>
 
             <!-- Related Products -->
-            <section v-if="related.length" class="mt-14">
-                <div class="flex items-end justify-between mb-6">
-                    <h2 class="font-display font-extrabold text-3xl text-[#0D0F13] uppercase">
-                        Related in {{ product.category?.name }}
+            <section v-if="related.length" class="mt-12 sm:mt-14">
+                <div class="flex items-end justify-between mb-5 sm:mb-6">
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-[#0D0F13] uppercase">
+                        {{ state.lang === 'ar' ? `منتجات مشابهة في ${product.category?.name_ar || product.category?.name}` : `Related in ${product.category?.name}` }}
                     </h2>
                     <RouterLink
                         v-if="product.category"
                         :to="`/categories/${product.category.slug}`"
                         class="text-xs font-bold text-[#1C61E7] hover:text-[#FE831C]"
                     >
-                        View All →
+                        {{ state.lang === 'ar' ? 'عرض الكل ←' : 'View All →' }}
                     </RouterLink>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                     <ProductCard v-for="rel in related" :key="rel.id" :product="rel" />
                 </div>
             </section>
+
+            <!-- Native Mobile Sticky Purchase Bar (above Bottom Nav) -->
+            <div class="md:hidden fixed bottom-16 inset-x-0 z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-3.5 py-2.5 flex items-center gap-2.5 shadow-[0_-6px_20px_rgba(13,15,19,0.08)]">
+                <div class="shrink-0 leading-tight">
+                    <div class="text-[10px] font-bold text-[#5C6370]">{{ state.lang === 'ar' ? 'السعر' : 'Price' }}</div>
+                    <div class="font-display font-extrabold text-xl text-[#0D0F13] tabular-nums">
+                        {{ formatPrice(product.price * qty) }}
+                    </div>
+                </div>
+                <a
+                    :href="buildWhatsAppOrderUrl(`Hello Nutrition Shop! I want to order: ${product.name} × ${qty} (${product.price * qty} EGP)`)"
+                    target="_blank"
+                    rel="noopener"
+                    class="w-11 h-11 rounded-xl bg-[#25D366]/15 text-[#128C7E] flex items-center justify-center shrink-0"
+                    aria-label="Order via WhatsApp"
+                >
+                    <MessageCircle class="w-5 h-5" />
+                </a>
+                <button
+                    type="button"
+                    @click="addToCart(product, qty, true)"
+                    class="flex-1 h-11 rounded-xl bg-[#FE831C] active:scale-[0.98] text-[#0D0F13] font-extrabold text-xs flex items-center justify-center gap-2 shadow-[0_6px_16px_rgba(254,131,28,0.35)]"
+                >
+                    <ShoppingBag class="w-4 h-4" />
+                    <span>{{ t('addToCart') }}</span>
+                </button>
+            </div>
         </template>
     </div>
 </template>

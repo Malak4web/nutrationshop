@@ -118,7 +118,7 @@ watch(() => route.params.slug, () => {
                 </div>
             </div>
 
-            <div v-if="products.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div v-if="products.length" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                 <ProductCard v-for="p in products" :key="p.id" :product="p" />
             </div>
             <div v-else class="bg-white rounded-3xl border border-slate-200 p-14 text-center">

@@ -52,6 +52,8 @@ const form = ref({
     payment_method: 'cod',
 });
 
+const ar = computed(() => state.lang === 'ar');
+
 const freeShipRemaining = computed(() =>
     Math.max(0, state.store.free_shipping_threshold - afterDiscount.value)
 );
@@ -69,6 +71,13 @@ const upsells = computed(() => {
         .slice(0, 3);
 });
 
+const paymentMethods = computed(() => [
+    { id: 'cod', label: ar.value ? 'الدفع عند الاستلام' : 'Cash on Delivery' },
+    { id: 'instapay', label: ar.value ? 'إنستا باي (InstaPay)' : 'InstaPay Egypt' },
+    { id: 'vodafone_cash', label: ar.value ? 'فودافون كاش' : 'Vodafone Cash' },
+    { id: 'whatsapp', label: ar.value ? 'تأكيد عبر واتساب' : 'Confirm via WhatsApp' },
+]);
+
 const handleApplyPromo = async () => {
     const ok = await applyCouponCode(promoInput.value);
     if (ok) promoInput.value = '';
@@ -84,7 +93,12 @@ const closeDrawer = () => {
 
 const submitOrder = async () => {
     if (!form.value.customer_name || !form.value.customer_phone || !form.value.city || !form.value.address) {
-        notify('Please fill in your name, phone, city, and delivery address.', 'error');
+        notify(
+            ar.value
+                ? 'من فضلك أدخل الاسم ورقم الهاتف والمنطقة والعنوان بالتفصيل.'
+                : 'Please fill in your name, phone, city, and delivery address.',
+            'error'
+        );
         return;
     }
 
@@ -104,14 +118,14 @@ const submitOrder = async () => {
         });
         const data = await res.json();
         if (!res.ok) {
-            notify(data.message || 'Could not submit order.', 'error');
+            notify(data.message || (ar.value ? 'تعذر إرسال الطلب.' : 'Could not submit order.'), 'error');
             return;
         }
         confirmedOrder.value = data.order;
         clearCart();
         step.value = 'success';
     } catch {
-        notify('Network error while placing order.', 'error');
+        notify(ar.value ? 'خطأ في الاتصال أثناء تأكيد الطلب.' : 'Network error while placing order.', 'error');
     } finally {
         submitting.value = false;
     }
@@ -126,8 +140,8 @@ const submitOrder = async () => {
             @click.self="closeDrawer"
         >
             <Transition name="slide-right" appear>
-                <aside class="fixed top-0 bottom-0 end-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
-                    <!-- Header -->
+                <aside class="fixed top-6 sm:top-0 bottom-0 end-0 w-full max-w-md bg-white rounded-t-3xl sm:rounded-none overflow-hidden shadow-2xl flex flex-col">
+                    <!-- Focused Checkout/Cart Header (Zero distracting nav links!) -->
                     <div class="px-5 py-4 bg-[#0D0F13] text-white flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
                             <button
@@ -156,16 +170,26 @@ const submitOrder = async () => {
                     <div v-if="step === 'cart' && state.cart.length > 0" class="px-5 py-3.5 bg-[#F6F7F9] border-b border-slate-200">
                         <div class="flex items-center justify-between text-xs font-bold mb-2">
                             <span v-if="freeShipRemaining > 0" class="flex items-center gap-1.5 text-[#181A20]">
-                                <Truck class="w-4 h-4 text-[#FE831C]" />
-                                Add <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> for FREE Shipping
+                                <Truck class="w-4 h-4 text-[#FE831C] shrink-0" />
+                                <template v-if="ar">
+                                    أضف <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> للشحن المجاني!
+                                </template>
+                                <template v-else>
+                                    Add <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> for FREE Shipping
+                                </template>
                             </span>
                             <span v-else-if="freeShakerRemaining > 0" class="flex items-center gap-1.5 text-[#1C61E7]">
-                                <Gift class="w-4 h-4 text-[#FE831C]" />
-                                FREE Shipping unlocked! Add <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> for FREE Shaker
+                                <Gift class="w-4 h-4 text-[#FE831C] shrink-0" />
+                                <template v-if="ar">
+                                    الشحن مجاني! أضف <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> لشيكر برو هدية
+                                </template>
+                                <template v-else>
+                                    FREE Shipping! Add <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> for FREE Shaker
+                                </template>
                             </span>
                             <span v-else class="flex items-center gap-1.5 text-emerald-600">
-                                <Gift class="w-4 h-4" />
-                                FREE Express Shipping + FREE Pro Shaker Unlocked!
+                                <Gift class="w-4 h-4 shrink-0" />
+                                {{ ar ? 'مبروك! حصلت على شحن مجاني + شيكر برو هدية!' : 'FREE Express Shipping + FREE Pro Shaker Unlocked!' }}
                             </span>
                         </div>
                         <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
@@ -200,7 +224,7 @@ const submitOrder = async () => {
                                 />
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-start justify-between gap-2">
-                                        <div class="text-xs font-bold text-[#181A20] line-clamp-2 leading-snug">
+                                        <div dir="ltr" class="text-xs font-bold text-[#181A20] rtl:text-right line-clamp-2 leading-snug">
                                             {{ item.name }}
                                         </div>
                                         <button
@@ -249,7 +273,7 @@ const submitOrder = async () => {
                                         @click="removeCoupon"
                                         class="text-rose-600 font-bold hover:underline cursor-pointer"
                                     >
-                                        Remove
+                                        {{ ar ? 'إزالة' : 'Remove' }}
                                     </button>
                                 </div>
                                 <form v-else @submit.prevent="handleApplyPromo" class="flex gap-2">
@@ -282,7 +306,7 @@ const submitOrder = async () => {
                             <!-- Quick Cross-Sell Upsells -->
                             <div v-if="upsells.length" class="pt-2">
                                 <div class="text-xs font-extrabold uppercase tracking-wider text-[#5C6370] mb-2.5">
-                                    {{ state.lang === 'ar' ? 'أكمل كورسك بأسعار ممتازة' : 'Athletes Also Added' }}
+                                    {{ ar ? 'أكمل كورسك بأسعار ممتازة' : 'Athletes Also Added' }}
                                 </div>
                                 <div class="space-y-2">
                                     <div
@@ -296,7 +320,7 @@ const submitOrder = async () => {
                                                 class="w-10 h-10 rounded-lg bg-white object-contain p-1 shrink-0"
                                             />
                                             <div class="min-w-0">
-                                                <div class="text-[11px] font-bold text-[#181A20] truncate">{{ up.name }}</div>
+                                                <div dir="ltr" class="text-[11px] font-bold text-[#181A20] rtl:text-right truncate">{{ up.name }}</div>
                                                 <div class="text-[11px] font-extrabold text-[#FE831C] tabular-nums">
                                                     {{ formatPrice(up.price) }}
                                                 </div>
@@ -307,7 +331,7 @@ const submitOrder = async () => {
                                             @click="addToCart(up, 1, false)"
                                             class="px-2.5 py-1.5 rounded-lg bg-[#0D0F13] hover:bg-[#FE831C] hover:text-[#0D0F13] text-white text-[11px] font-bold shrink-0 cursor-pointer transition-colors"
                                         >
-                                            + Add
+                                            {{ ar ? '+ إضافة' : '+ Add' }}
                                         </button>
                                     </div>
                                 </div>
@@ -315,79 +339,87 @@ const submitOrder = async () => {
                         </template>
                     </div>
 
-                    <!-- STEP 2: EXPRESS EGYPT CHECKOUT -->
+                    <!-- STEP 2: EXPRESS EGYPT CHECKOUT (100% BILINGUAL) -->
                     <form
                         v-else-if="step === 'checkout'"
                         @submit.prevent="submitOrder"
                         class="flex-1 overflow-y-auto p-5 space-y-3.5"
                     >
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                {{ ar ? 'الاسم بالكامل *' : 'Full Name *' }}
+                            </label>
                             <input
                                 v-model="form.customer_name"
                                 required
                                 type="text"
-                                placeholder="e.g. Mohamed Hassan"
+                                :placeholder="ar ? 'مثال: محمد حسن' : 'e.g. Mohamed Hassan'"
                                 class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#FE831C]"
                             />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Phone / WhatsApp *</label>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">
+                                    {{ ar ? 'رقم الهاتف / واتساب *' : 'Phone / WhatsApp *' }}
+                                </label>
                                 <input
                                     v-model="form.customer_phone"
                                     required
                                     type="tel"
+                                    dir="ltr"
                                     placeholder="01XXXXXXXXX"
                                     class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#FE831C]"
                                 />
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Governorate *</label>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">
+                                    {{ ar ? 'المحافظة *' : 'Governorate *' }}
+                                </label>
                                 <select
                                     v-model="form.governorate"
                                     class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#FE831C]"
                                 >
-                                    <option v-for="gov in egyptGovernorates" :key="gov" :value="gov">
-                                        {{ gov }}
+                                    <option v-for="gov in egyptGovernorates" :key="gov.en" :value="gov.en">
+                                        {{ ar ? gov.ar : gov.en }}
                                     </option>
                                 </select>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">District / City *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                {{ ar ? 'المنطقة / المدينة *' : 'District / City *' }}
+                            </label>
                             <input
                                 v-model="form.city"
                                 required
                                 type="text"
-                                placeholder="e.g. Nasr City, Maadi, Sheikh Zayed..."
+                                :placeholder="ar ? 'مثال: مدينة نصر، المعادي، الشيخ زايد...' : 'e.g. Nasr City, Maadi, Sheikh Zayed...'"
                                 class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#FE831C]"
                             />
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Street Address *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                {{ ar ? 'العنوان بالتفصيل *' : 'Street Address *' }}
+                            </label>
                             <textarea
                                 v-model="form.address"
                                 required
                                 rows="2"
-                                placeholder="Building, street, floor, apartment..."
+                                :placeholder="ar ? 'اسم الشارع، رقم العمارة، الدور، الشقة...' : 'Building, street, floor, apartment...'"
                                 class="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#FE831C]"
                             />
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Payment Method</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                                {{ ar ? 'طريقة الدفع' : 'Payment Method' }}
+                            </label>
                             <div class="grid grid-cols-2 gap-2">
                                 <button
-                                    v-for="pm in [
-                                        { id: 'cod', label: 'Cash on Delivery' },
-                                        { id: 'instapay', label: 'InstaPay Egypt' },
-                                        { id: 'vodafone_cash', label: 'Vodafone Cash' },
-                                        { id: 'whatsapp', label: 'Confirm via WhatsApp' },
-                                    ]"
+                                    v-for="pm in paymentMethods"
                                     :key="pm.id"
                                     type="button"
                                     @click="form.payment_method = pm.id"
@@ -403,6 +435,28 @@ const submitOrder = async () => {
                             </div>
                         </div>
 
+                        <!-- Compact Order Summary in Checkout -->
+                        <div class="p-3.5 rounded-2xl bg-[#F6F7F9] space-y-1.5 text-xs">
+                            <div class="flex justify-between text-slate-500">
+                                <span>{{ t('subtotal') }}</span>
+                                <span class="font-bold text-[#0D0F13] tabular-nums">{{ formatPrice(cartSubtotal) }}</span>
+                            </div>
+                            <div v-if="state.couponDiscount > 0" class="flex justify-between text-emerald-600 font-bold">
+                                <span>{{ t('discount') }}</span>
+                                <span dir="ltr" class="tabular-nums">-{{ formatPrice(state.couponDiscount) }}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-500">
+                                <span>{{ t('shipping') }}</span>
+                                <span class="font-bold" :class="shippingFee === 0 ? 'text-emerald-600' : 'text-[#0D0F13]'">
+                                    {{ shippingFee === 0 ? t('free') : formatPrice(shippingFee) }}
+                                </span>
+                            </div>
+                            <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-extrabold text-[#0D0F13]">
+                                <span>{{ t('total') }}</span>
+                                <span class="text-[#FE831C] tabular-nums">{{ formatPrice(cartTotal) }}</span>
+                            </div>
+                        </div>
+
                         <button
                             type="submit"
                             :disabled="submitting"
@@ -413,7 +467,7 @@ const submitOrder = async () => {
                         </button>
                     </form>
 
-                    <!-- STEP 3: ORDER CONFIRMED -->
+                    <!-- STEP 3: ORDER CONFIRMED (100% BILINGUAL) -->
                     <div v-else-if="step === 'success' && confirmedOrder" class="flex-1 overflow-y-auto p-6 text-center space-y-4">
                         <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
                             <CheckCircle2 class="w-9 h-9" />
@@ -422,25 +476,29 @@ const submitOrder = async () => {
                             {{ t('orderSuccess') }}
                         </h4>
                         <p class="text-sm text-[#5C6370]">
-                            Order <span class="font-extrabold text-[#0D0F13] tabular-nums">{{ confirmedOrder.order_number }}</span>
-                            has been saved to our MySQL fulfillment system.
+                            <template v-if="ar">
+                                تم تسجيل طلبك رقم <span dir="ltr" class="font-extrabold text-[#0D0F13] tabular-nums">{{ confirmedOrder.order_number }}</span> بنجاح وسيتواصل معك فريقنا قريباً.
+                            </template>
+                            <template v-else>
+                                Order <span class="font-extrabold text-[#0D0F13] tabular-nums">{{ confirmedOrder.order_number }}</span> has been saved and our team will confirm shortly.
+                            </template>
                         </p>
 
                         <div class="rounded-2xl bg-[#F6F7F9] border border-slate-200 p-4 text-start text-xs space-y-2">
                             <div class="flex justify-between">
-                                <span class="text-slate-500">Customer</span>
+                                <span class="text-slate-500">{{ ar ? 'العميل' : 'Customer' }}</span>
                                 <span class="font-bold">{{ confirmedOrder.customer_name }}</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-500">Destination</span>
-                                <span class="font-bold">{{ confirmedOrder.city }}, {{ confirmedOrder.governorate }}</span>
+                                <span class="text-slate-500">{{ ar ? 'العنوان' : 'Destination' }}</span>
+                                <span class="font-bold">{{ confirmedOrder.city }}، {{ confirmedOrder.governorate }}</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-500">Total Due</span>
+                                <span class="text-slate-500">{{ ar ? 'الإجمالي المستحق' : 'Total Due' }}</span>
                                 <span class="font-extrabold text-[#FE831C] tabular-nums">{{ formatPrice(confirmedOrder.total) }}</span>
                             </div>
                             <div v-if="confirmedOrder.free_shaker_included" class="pt-1 text-emerald-700 font-bold">
-                                + FREE Nutrition Shop Pro Shaker Included!
+                                {{ ar ? '+ شيكر Nutrition Shop برو هدية مجانية مع طلبك!' : '+ FREE Nutrition Shop Pro Shaker Included!' }}
                             </div>
                         </div>
 
@@ -451,7 +509,7 @@ const submitOrder = async () => {
                             class="w-full h-11 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-sm flex items-center justify-center gap-2"
                         >
                             <MessageCircle class="w-4.5 h-4.5" />
-                            <span>Send Confirmation on WhatsApp</span>
+                            <span>{{ ar ? 'أرسل تأكيد الطلب على واتساب' : 'Send Confirmation on WhatsApp' }}</span>
                         </a>
                     </div>
 
@@ -467,7 +525,7 @@ const submitOrder = async () => {
                             </div>
                             <div v-if="state.couponDiscount > 0" class="flex justify-between text-emerald-600 font-bold">
                                 <span>{{ t('discount') }} ({{ state.appliedCoupon?.code }})</span>
-                                <span class="tabular-nums">-{{ formatPrice(state.couponDiscount) }}</span>
+                                <span dir="ltr" class="tabular-nums">-{{ formatPrice(state.couponDiscount) }}</span>
                             </div>
                             <div class="flex justify-between text-slate-500">
                                 <span>{{ t('shipping') }}</span>

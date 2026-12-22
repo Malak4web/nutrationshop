@@ -38,7 +38,7 @@ const addAllToCart = () => {
             </button>
         </div>
 
-        <div v-if="wishlistedProducts.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div v-if="wishlistedProducts.length" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             <ProductCard v-for="p in wishlistedProducts" :key="p.id" :product="p" />
         </div>
 

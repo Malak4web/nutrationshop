@@ -305,20 +305,31 @@ onMounted(() => {
 
     <!-- ISOLATED ADMIN DASHBOARD SHELL -->
     <div v-else class="min-h-screen bg-[#F6F7F9] flex flex-col lg:flex-row">
-        <!-- Dark Admin Sidebar -->
-        <aside class="lg:w-64 bg-[#0D0F13] text-white flex flex-col justify-between p-5 shrink-0">
-            <div class="space-y-6">
-                <div class="flex items-center gap-3 pb-4 border-b border-white/10">
-                    <img :src="state.store.logo" class="h-10 w-auto bg-white rounded-lg p-1" />
-                    <div>
-                        <div class="font-display font-extrabold text-lg leading-none">
-                            NUTRITION <span class="text-[#FE831C]">ADMIN</span>
+        <!-- Dark Admin Sidebar (Desktop) / Compact Sticky Top Bar + Scrollable Tabs (Mobile) -->
+        <aside class="lg:w-64 bg-[#0D0F13] text-white flex flex-col justify-between p-4 lg:p-5 shrink-0 sticky top-0 z-30 lg:static">
+            <div class="space-y-3 lg:space-y-6">
+                <div class="flex items-center justify-between gap-3 lg:pb-4 lg:border-b border-white/10">
+                    <div class="flex items-center gap-2.5">
+                        <img :src="state.store.logo" class="h-9 lg:h-10 w-auto bg-white rounded-lg p-1" />
+                        <div>
+                            <div class="font-display font-extrabold text-base lg:text-lg leading-none">
+                                NUTRITION <span class="text-[#FE831C]">ADMIN</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">MySQL Backend</div>
                         </div>
-                        <div class="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">MySQL Backend</div>
+                    </div>
+                    <div class="flex lg:hidden items-center gap-1.5">
+                        <RouterLink to="/" class="h-8 px-2.5 rounded-lg bg-white/10 text-[11px] font-bold flex items-center gap-1">
+                            <ExternalLink class="w-3.5 h-3.5 text-[#FE831C]" />
+                            <span>Store</span>
+                        </RouterLink>
+                        <button type="button" @click="logout" class="h-8 w-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                            <LogOut class="w-3.5 h-3.5" />
+                        </button>
                     </div>
                 </div>
 
-                <nav class="space-y-1.5">
+                <nav class="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                     <button
                         v-for="nav in [
                             { id: 'orders', label: `Orders (${orders.length})`, icon: ShoppingBag },
@@ -330,11 +341,11 @@ onMounted(() => {
                         :key="nav.id"
                         type="button"
                         @click="activeSection = nav.id"
-                        class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 cursor-pointer transition-all"
+                        class="shrink-0 lg:w-full px-3 py-2 lg:px-3.5 lg:py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 lg:gap-3 cursor-pointer transition-all whitespace-nowrap"
                         :class="
                             activeSection === nav.id
                                 ? 'bg-[#FE831C] text-[#0D0F13]'
-                                : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                                : 'bg-white/6 lg:bg-transparent text-slate-300 hover:bg-white/10 hover:text-white'
                         "
                     >
                         <component :is="nav.icon" class="w-4 h-4 shrink-0" />
@@ -343,7 +354,7 @@ onMounted(() => {
                 </nav>
             </div>
 
-            <div class="space-y-2 pt-6 border-t border-white/10 mt-6">
+            <div class="hidden lg:block space-y-2 pt-6 border-t border-white/10 mt-6">
                 <RouterLink
                     to="/"
                     class="w-full px-3.5 py-2.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs font-bold flex items-center gap-2.5 text-slate-200 transition-colors"

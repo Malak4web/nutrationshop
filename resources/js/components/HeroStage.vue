@@ -37,35 +37,35 @@ watch(spotlightProducts, () => {
             alt=""
             class="absolute inset-0 w-full h-full object-cover opacity-22 mix-blend-luminosity pointer-events-none"
         />
-        <div class="absolute inset-0 bg-gradient-to-r from-[#0D0F13] via-[#0D0F13]/88 to-[#0D0F13]/65 pointer-events-none" />
+        <div class="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0D0F13] via-[#0D0F13]/88 to-[#0D0F13]/65 pointer-events-none" />
 
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-            <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-                <div class="lg:col-span-6 space-y-6">
-                    <h1 class="font-display font-extrabold text-5xl sm:text-6xl lg:text-[4.5rem] leading-[0.96] tracking-tight uppercase">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+            <div class="grid lg:grid-cols-12 gap-7 lg:gap-12 items-center">
+                <div class="lg:col-span-6 space-y-4 sm:space-y-6">
+                    <h1 class="font-display font-extrabold text-[2.35rem] sm:text-5xl lg:text-[4.2rem] leading-[0.95] tracking-tight uppercase">
                         <span class="block text-white">{{ t('heroTitle1') }}</span>
                         <span class="block text-[#FE831C]">{{ t('heroTitle2') }}</span>
                     </h1>
 
-                    <p class="text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">
+                    <p class="text-sm sm:text-lg text-slate-300 max-w-xl leading-relaxed">
                         {{ t('heroSub') }}
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-3.5 pt-2">
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1">
                         <RouterLink
                             to="/shop"
-                            class="h-13 px-7 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_10px_28px_rgba(254,131,28,0.35)] transition-all active:scale-[0.98]"
+                            class="h-12 sm:h-13 px-4 sm:px-7 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-xs sm:text-base flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(254,131,28,0.35)] transition-all active:scale-[0.97]"
                         >
-                            <span>{{ t('shopNow') }} ({{ state.stats.total_products || 46 }})</span>
-                            <ArrowRight class="w-4.5 h-4.5 rtl:rotate-180" />
+                            <span>{{ t('shopNow') }}</span>
+                            <ArrowRight class="w-4 h-4 rtl:rotate-180 shrink-0" />
                         </RouterLink>
 
                         <RouterLink
                             to="/stack-builder"
-                            class="h-13 px-6 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 text-white font-bold text-sm sm:text-base flex items-center gap-2.5 transition-all"
+                            class="h-12 sm:h-13 px-4 sm:px-6 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 text-white font-bold text-xs sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.97]"
                         >
-                            <Layers class="w-4.5 h-4.5 text-[#FE831C]" />
-                            <span>{{ t('buildStack') }}</span>
+                            <Layers class="w-4 h-4 text-[#FE831C] shrink-0" />
+                            <span class="truncate">{{ t('buildStack') }}</span>
                         </RouterLink>
                     </div>
 
@@ -103,14 +103,15 @@ watch(spotlightProducts, () => {
                                 :to="`/categories/${activeSpotlight.category.slug}`"
                                 class="px-3 py-1 rounded-full bg-[#FE831C]/15 text-[#FE831C] hover:bg-[#FE831C]/25 text-xs font-bold uppercase tracking-wider transition-colors"
                             >
-                                {{ activeSpotlight.brand }} · {{ activeSpotlight.category.name }}
+                                {{ activeSpotlight.brand }} · {{ state.lang === 'ar' && activeSpotlight.category.name_ar ? activeSpotlight.category.name_ar : activeSpotlight.category.name }}
                             </RouterLink>
                             <span
                                 v-if="activeSpotlight.discount_percent > 0"
+                                dir="ltr"
                                 class="px-3 py-1 rounded-full bg-[#FE831C] text-[#0D0F13] text-xs font-extrabold flex items-center gap-1 tabular-nums"
                             >
                                 <Flame class="w-3.5 h-3.5" />
-                                -{{ activeSpotlight.discount_percent }}% OFF
+                                -{{ activeSpotlight.discount_percent }}%
                             </span>
                         </div>
 

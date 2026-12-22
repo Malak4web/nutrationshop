@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Flame, SlidersHorizontal, RotateCcw, Search } from 'lucide-vue-next';
+import { Flame, SlidersHorizontal, RotateCcw, Search, Filter, X } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 import ProductCard from '../components/ProductCard.vue';
 
@@ -14,6 +14,16 @@ const onSaleOnly = ref(route.query.sale === '1');
 const sortBy = ref('featured');
 const searchText = ref(route.query.q?.toString() || '');
 const maxPrice = ref(15000);
+const mobileFiltersOpen = ref(false);
+
+const activeFilterCount = computed(() => {
+    let n = 0;
+    if (selectedCategory.value !== 'all') n++;
+    if (selectedBrand.value !== 'all') n++;
+    if (onSaleOnly.value) n++;
+    if (maxPrice.value < 15000) n++;
+    return n;
+});
 
 watch(
     () => route.query,
@@ -80,7 +90,9 @@ const resetFilters = () => {
                         {{ t('catalogTitle') }}
                     </h1>
                     <p class="text-sm text-slate-300 mt-1 tabular-nums">
-                        Showing {{ filteredProducts.length }} of {{ state.products.length }} authentic supplements
+                        {{ state.lang === 'ar'
+                            ? `عرض ${filteredProducts.length} من أصل ${state.products.length} منتج أصلي`
+                            : `Showing ${filteredProducts.length} of ${state.products.length} authentic supplements` }}
                     </p>
                 </div>
 
@@ -89,7 +101,7 @@ const resetFilters = () => {
                     <input
                         v-model="searchText"
                         type="text"
-                        placeholder="Filter products by name or brand..."
+                        :placeholder="state.lang === 'ar' ? 'ابحث باسم المنتج أو البراند...' : 'Filter products by name or brand...'"
                         class="w-full h-11 ps-10 pe-4 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FE831C]"
                     />
                 </div>
@@ -97,10 +109,68 @@ const resetFilters = () => {
         </section>
 
         <!-- Main Filter + Grid Layout -->
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+            <!-- Mobile Horizontal Category Pills + Filter Sheet Trigger -->
+            <div class="lg:hidden space-y-3 mb-5">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
+                    <button
+                        type="button"
+                        @click="selectedCategory = 'all'"
+                        class="px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap"
+                        :class="selectedCategory === 'all' ? 'bg-[#0D0F13] text-white' : 'bg-white border border-slate-200 text-slate-700'"
+                    >
+                        {{ t('viewAll') }}
+                    </button>
+                    <button
+                        v-for="cat in activeCategories"
+                        :key="cat.id"
+                        type="button"
+                        @click="selectedCategory = cat.slug"
+                        class="px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap"
+                        :class="selectedCategory === cat.slug ? 'bg-[#FE831C] text-[#0D0F13]' : 'bg-white border border-slate-200 text-slate-700'"
+                    >
+                        {{ state.lang === 'ar' && cat.name_ar ? cat.name_ar : cat.name }}
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        @click="mobileFiltersOpen = true"
+                        class="h-10 px-4 rounded-xl bg-[#0D0F13] text-white text-xs font-bold flex items-center gap-2 shrink-0 active:scale-95 transition-transform"
+                    >
+                        <Filter class="w-3.5 h-3.5 text-[#FE831C]" />
+                        <span>{{ state.lang === 'ar' ? 'تصفية' : 'Filters' }}</span>
+                        <span v-if="activeFilterCount" class="px-1.5 py-0.5 rounded-full bg-[#FE831C] text-[#0D0F13] text-[10px] font-extrabold">
+                            {{ activeFilterCount }}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="onSaleOnly = !onSaleOnly"
+                        class="h-10 px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border shrink-0"
+                        :class="onSaleOnly ? 'bg-[#FE831C] text-[#0D0F13] border-[#FE831C]' : 'bg-white text-slate-700 border-slate-200'"
+                    >
+                        <Flame class="w-3.5 h-3.5" />
+                        <span>{{ state.lang === 'ar' ? 'العروض' : 'Deals' }}</span>
+                    </button>
+
+                    <select
+                        v-model="sortBy"
+                        class="flex-1 h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700"
+                    >
+                        <option value="featured">{{ t('sortFeatured') }}</option>
+                        <option value="discount">{{ t('sortDiscount') }}</option>
+                        <option value="price_asc">{{ t('sortPriceAsc') }}</option>
+                        <option value="price_desc">{{ t('sortPriceDesc') }}</option>
+                    </select>
+                </div>
+            </div>
+
             <div class="grid lg:grid-cols-12 gap-8 items-start">
-                <!-- Left Filter Sidebar -->
-                <aside class="lg:col-span-3 bg-white rounded-3xl border border-slate-200 p-5 space-y-6 lg:sticky lg:top-28">
+                <!-- Left Filter Sidebar (Desktop Only) -->
+                <aside class="hidden lg:block lg:col-span-3 bg-white rounded-3xl border border-slate-200 p-5 space-y-6 lg:sticky lg:top-28">
                     <div class="flex items-center justify-between">
                         <span class="font-display font-extrabold text-xl text-[#0D0F13] uppercase">Filters</span>
                         <button
@@ -182,7 +252,7 @@ const resetFilters = () => {
 
                 <!-- Right Product Grid -->
                 <div class="lg:col-span-9 space-y-5">
-                    <div class="flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-4 py-3">
+                    <div class="hidden lg:flex items-center justify-between bg-white rounded-2xl border border-slate-200 px-4 py-3">
                         <span class="text-xs font-bold text-[#5C6370] tabular-nums">
                             {{ filteredProducts.length }} results
                         </span>
@@ -200,7 +270,7 @@ const resetFilters = () => {
                         </div>
                     </div>
 
-                    <div v-if="filteredProducts.length" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <div v-if="filteredProducts.length" class="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
                         <ProductCard v-for="p in filteredProducts" :key="p.id" :product="p" />
                     </div>
                     <div v-else class="bg-white rounded-3xl border border-slate-200 p-14 text-center space-y-3">
@@ -216,5 +286,57 @@ const resetFilters = () => {
                 </div>
             </div>
         </section>
+
+        <!-- Native Mobile Filter Bottom Sheet -->
+        <Transition name="fade">
+            <div
+                v-if="mobileFiltersOpen"
+                class="lg:hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end"
+                @click.self="mobileFiltersOpen = false"
+            >
+                <div class="w-full max-h-[82vh] overflow-y-auto bg-white rounded-t-3xl p-5 pb-safe space-y-5 shadow-2xl">
+                    <div class="w-12 h-1.5 rounded-full bg-slate-200 mx-auto" />
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display font-extrabold text-2xl text-[#0D0F13] uppercase">Filter Catalog</h3>
+                        <button type="button" @click="mobileFiltersOpen = false" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
+                            <X class="w-4.5 h-4.5" />
+                        </button>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase text-[#5C6370] mb-2">Brand</label>
+                        <select v-model="selectedBrand" class="w-full h-11 px-3.5 rounded-xl bg-[#F6F7F9] border border-slate-200 text-sm font-bold">
+                            <option value="all">{{ t('allBrands') }}</option>
+                            <option v-for="b in state.brands" :key="b" :value="b">{{ b }}</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-2">
+                            <span class="text-[#5C6370] uppercase">Max Price</span>
+                            <span class="text-[#FE831C] tabular-nums">{{ maxPrice.toLocaleString() }} EGP</span>
+                        </div>
+                        <input v-model.number="maxPrice" type="range" min="500" max="15000" step="250" class="w-full accent-[#FE831C]" />
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button
+                            type="button"
+                            @click="resetFilters"
+                            class="h-12 px-5 rounded-xl border border-slate-200 font-bold text-xs text-slate-700"
+                        >
+                            Reset
+                        </button>
+                        <button
+                            type="button"
+                            @click="mobileFiltersOpen = false"
+                            class="flex-1 h-12 rounded-xl bg-[#FE831C] text-[#0D0F13] font-extrabold text-sm"
+                        >
+                            Show {{ filteredProducts.length }} Supplements
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Transition>
     </div>
 </template>

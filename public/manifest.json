@@ -1,0 +1,15 @@
+{
+    "name": "NUTRITION SHOP — Strength Starts Here",
+    "short_name": "Nutrition Shop",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0D0F13",
+    "theme_color": "#0D0F13",
+    "icons": [
+        {
+            "src": "/images/brand/logo.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

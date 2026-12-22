@@ -72,15 +72,15 @@ const submitVip = async () => {
                         class="text-xs sm:text-sm font-bold text-[#1C61E7] hover:text-[#FE831C] flex items-center gap-1 transition-colors"
                     >
                         <span>{{ state.lang === 'ar' ? 'كل العروض' : 'View All Deals' }}</span>
-                        <ArrowUpRight class="w-4 h-4" />
+                        <ArrowUpRight class="w-4 h-4 rtl:-scale-x-100" />
                     </RouterLink>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-3 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
                     <div
                         v-for="deal in state.flashDeals.slice(0, 4)"
                         :key="deal.id"
-                        class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F6F7F9] border border-slate-200/80 hover:border-[#FE831C] transition-all group"
+                        class="min-w-[270px] sm:min-w-0 snap-start flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#F6F7F9] border border-slate-200/80 hover:border-[#FE831C] transition-all group"
                     >
                         <RouterLink
                             :to="`/product/${deal.slug}`"
@@ -93,7 +93,7 @@ const submitVip = async () => {
                             />
                         </RouterLink>
                         <div class="min-w-0 flex-1">
-                            <span class="inline-block px-2 py-0.5 rounded-md bg-[#FE831C] text-[#0D0F13] text-[10px] font-extrabold tabular-nums mb-1">
+                            <span dir="ltr" class="inline-block px-2 py-0.5 rounded-md bg-[#FE831C] text-[#0D0F13] text-[10px] font-extrabold tabular-nums mb-1">
                                 -{{ deal.discount_percent }}% · {{ t('save') }} {{ formatPrice(deal.savings_amount) }}
                             </span>
                             <RouterLink
@@ -129,12 +129,12 @@ const submitVip = async () => {
                     alt="Nutrition Shop Flagship Stack Campaign"
                     class="w-full h-[320px] sm:h-[420px] object-cover object-center"
                 />
-                <div class="absolute inset-0 bg-gradient-to-r from-[#0D0F13]/92 via-[#0D0F13]/55 to-transparent flex items-center">
-                    <div class="p-7 sm:p-12 max-w-xl space-y-4">
+                <div class="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0D0F13]/95 via-[#0D0F13]/72 to-[#0D0F13]/25 flex items-center">
+                    <div class="p-6 sm:p-12 max-w-xl space-y-3.5 sm:space-y-4">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FE831C] text-[#0D0F13] text-[11px] font-extrabold uppercase tracking-wider">
-                            2026 Pro Athlete Edition
+                            {{ state.lang === 'ar' ? 'إصدار المحترفين 2026' : '2026 Pro Athlete Edition' }}
                         </span>
-                        <h2 class="font-display font-extrabold text-3xl sm:text-5xl text-white uppercase leading-[0.98]">
+                        <h2 class="font-display font-extrabold text-2xl sm:text-5xl text-white uppercase leading-[1.05]">
                             {{ state.lang === 'ar' ? 'أقوى 3 مكملات في باكدج واحد' : 'THE ELITE PERFORMANCE TRIO' }}
                         </h2>
                         <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
@@ -147,41 +147,44 @@ const submitVip = async () => {
                             class="inline-flex h-11 px-6 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-xs sm:text-sm items-center gap-2 transition-colors"
                         >
                             <span>{{ state.lang === 'ar' ? 'اطلب الباكدج بخصم 10%' : 'Build This Stack (-10%)' }}</span>
-                            <ArrowUpRight class="w-4 h-4" />
+                            <ArrowUpRight class="w-4 h-4 rtl:-scale-x-100" />
                         </RouterLink>
                     </div>
                 </div>
             </div>
 
-            <!-- 3-Column Dark Studio Editorial Lookbook -->
-            <div class="grid md:grid-cols-3 gap-5">
+            <!-- 3-Column Dark Studio Editorial Lookbook (Swipeable Carousel on Mobile) -->
+            <div class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-3.5 pb-1 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-5">
                 <RouterLink
                     v-for="card in [
                         {
                             slug: 'kevin-levrone-gold-iso-2-kg-66-servings',
                             img: '/images/studio/studio-levrone-iso.jpg',
-                            tag: 'PURE WPI ISOLATE',
+                            tagEn: 'PURE WPI ISOLATE',
+                            tagAr: 'واي بروتين أيزوليت نقي',
                             title: 'Kevin Levrone Gold Iso',
-                            price: '4,300 EGP',
+                            price: 4300,
                         },
                         {
                             slug: 'universal-animal-cuts-42-packs',
                             img: '/images/studio/studio-animal-cuts.jpg',
-                            tag: 'COMPETITION SHRED',
+                            tagEn: 'COMPETITION SHRED',
+                            tagAr: 'تنشيف وحرق دهون احترافي',
                             title: 'Universal Animal Cuts',
-                            price: '3,500 EGP',
+                            price: 3500,
                         },
                         {
                             slug: 'muscletech-mass-tech-extreme-2000-544-kg',
                             img: '/images/studio/studio-masstech.jpg',
-                            tag: 'EXTREME MASS GAIN',
+                            tagEn: 'EXTREME MASS GAIN',
+                            tagAr: 'ضخامة وزيادة وزن قوية',
                             title: 'Mass-Tech Extreme 2000',
-                            price: '4,450 EGP',
+                            price: 4450,
                         },
                     ]"
                     :key="card.slug"
                     :to="`/product/${card.slug}`"
-                    class="group relative aspect-[4/4.3] rounded-3xl overflow-hidden bg-[#0D0F13] border border-white/10 shadow-lg"
+                    class="min-w-[76vw] sm:min-w-[280px] md:min-w-0 snap-center group relative aspect-[4/4.3] rounded-3xl overflow-hidden bg-[#0D0F13] border border-white/10 shadow-lg"
                 >
                     <img
                         :src="card.img"
@@ -189,16 +192,16 @@ const submitVip = async () => {
                         loading="lazy"
                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-106"
                     />
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#0D0F13] via-[#0D0F13]/20 to-transparent flex flex-col justify-end p-5">
-                        <span class="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#FE831C]">
-                            {{ card.tag }}
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#0D0F13] via-[#0D0F13]/25 to-transparent flex flex-col justify-end p-5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#FE831C]">
+                            {{ state.lang === 'ar' ? card.tagAr : card.tagEn }}
                         </span>
                         <div class="flex items-end justify-between gap-2 mt-1">
-                            <h3 class="font-display font-extrabold text-2xl text-white group-hover:text-[#FE831C] transition-colors">
+                            <h3 dir="ltr" class="font-display font-extrabold text-xl sm:text-2xl text-white group-hover:text-[#FE831C] transition-colors">
                                 {{ card.title }}
                             </h3>
                             <span class="text-sm font-extrabold text-white tabular-nums shrink-0">
-                                {{ card.price }}
+                                {{ formatPrice(card.price) }}
                             </span>
                         </div>
                     </div>
@@ -220,16 +223,16 @@ const submitVip = async () => {
                     class="text-sm font-bold text-[#1C61E7] hover:text-[#FE831C] flex items-center gap-1 transition-colors self-start sm:self-auto"
                 >
                     <span>{{ state.lang === 'ar' ? 'عرض كل التصنيفات' : 'Explore All Categories' }}</span>
-                    <ArrowUpRight class="w-4 h-4" />
+                    <ArrowUpRight class="w-4 h-4 rtl:-scale-x-100" />
                 </RouterLink>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
+            <div class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-3 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 md:grid-cols-5 sm:gap-3.5">
                 <RouterLink
                     v-for="cat in activeCategories"
                     :key="cat.id"
                     :to="`/categories/${cat.slug}`"
-                    class="group relative bg-white rounded-2xl border border-slate-200/90 hover:border-[#FE831C] p-4 text-start transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(13,15,19,0.08)] flex flex-col justify-between"
+                    class="min-w-[148px] sm:min-w-0 snap-start group relative bg-white rounded-2xl border border-slate-200/90 hover:border-[#FE831C] p-3 sm:p-4 text-start transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(13,15,19,0.08)] flex flex-col justify-between"
                 >
                     <div
                         class="aspect-[4/3] w-full rounded-xl mb-3.5 flex items-center justify-center overflow-hidden"
@@ -250,11 +253,12 @@ const submitVip = async () => {
                                 {{ state.lang === 'ar' && cat.name_ar ? cat.name_ar : cat.name }}
                             </div>
                             <div class="text-xs text-[#5C6370] mt-0.5 tabular-nums">
-                                {{ cat.products_count }} {{ state.lang === 'ar' ? 'منتج' : 'formulas' }}
+                                {{ cat.products_count }}
+                                {{ state.lang === 'ar' ? (cat.products_count >= 3 && cat.products_count <= 10 ? 'منتجات' : 'منتج') : 'formulas' }}
                             </div>
                         </div>
                         <span class="w-7 h-7 rounded-lg bg-[#F6F7F9] group-hover:bg-[#FE831C] group-hover:text-white text-slate-500 flex items-center justify-center shrink-0 transition-colors">
-                            <ArrowUpRight class="w-3.5 h-3.5" />
+                            <ArrowUpRight class="w-3.5 h-3.5 rtl:-scale-x-100" />
                         </span>
                     </div>
                 </RouterLink>
@@ -280,11 +284,11 @@ const submitVip = async () => {
                     class="h-11 px-5 rounded-xl bg-[#0D0F13] hover:bg-[#FE831C] text-white hover:text-[#0D0F13] font-bold text-xs sm:text-sm flex items-center gap-2 transition-colors self-start sm:self-auto"
                 >
                     <span>{{ state.lang === 'ar' ? `تصفح كل المنتجات (${state.stats.total_products})` : `Browse Full Catalog (${state.stats.total_products})` }}</span>
-                    <ArrowUpRight class="w-4 h-4" />
+                    <ArrowUpRight class="w-4 h-4 rtl:-scale-x-100" />
                 </RouterLink>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                 <ProductCard v-for="p in bestsellers" :key="p.id" :product="p" />
             </div>
         </section>
@@ -297,8 +301,12 @@ const submitVip = async () => {
                         <ShieldCheck class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="font-bold text-sm text-[#0D0F13]">100% Sealed & Authentic</h3>
-                        <p class="text-xs text-[#5C6370] mt-1">Every tub ships factory-sealed with batch & scratch-code verification.</p>
+                        <h3 class="font-bold text-sm text-[#0D0F13]">
+                            {{ state.lang === 'ar' ? 'أصلي ومختوم 100%' : '100% Sealed & Authentic' }}
+                        </h3>
+                        <p class="text-xs text-[#5C6370] mt-1">
+                            {{ state.lang === 'ar' ? 'كل عبوة بتوصل مختومة من المصنع بضمان الأصالة والفحص قبل الدفع.' : 'Every tub ships factory-sealed with batch & scratch-code verification.' }}
+                        </p>
                     </div>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 flex items-start gap-3.5">
@@ -306,8 +314,12 @@ const submitVip = async () => {
                         <Truck class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="font-bold text-sm text-[#0D0F13]">24–48h All Egypt</h3>
-                        <p class="text-xs text-[#5C6370] mt-1">Same-day dispatch in Cairo & Giza, fast express across all 27 governorates.</p>
+                        <h3 class="font-bold text-sm text-[#0D0F13]">
+                            {{ state.lang === 'ar' ? 'شحن خلال 24–48 ساعة لكل مصر' : '24–48h All Egypt' }}
+                        </h3>
+                        <p class="text-xs text-[#5C6370] mt-1">
+                            {{ state.lang === 'ar' ? 'شحن سريع نفس اليوم للقاهرة والجيزة وتوصيل لكل الـ 27 محافظة.' : 'Same-day dispatch in Cairo & Giza, fast express across all 27 governorates.' }}
+                        </p>
                     </div>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 flex items-start gap-3.5">
@@ -315,8 +327,12 @@ const submitVip = async () => {
                         <Award class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="font-bold text-sm text-[#0D0F13]">Free Pro Shaker Gift</h3>
-                        <p class="text-xs text-[#5C6370] mt-1">Free shipping over 2,500 EGP and a complimentary Pro Shaker over 3,500 EGP.</p>
+                        <h3 class="font-bold text-sm text-[#0D0F13]">
+                            {{ state.lang === 'ar' ? 'شيكر احترافي هدية مجاناً' : 'Free Pro Shaker Gift' }}
+                        </h3>
+                        <p class="text-xs text-[#5C6370] mt-1">
+                            {{ state.lang === 'ar' ? 'شحن مجاني فوق 2,500 ج.م وشيكر برو مجاني فوق 3,500 ج.م.' : 'Free shipping over 2,500 EGP and a complimentary Pro Shaker over 3,500 EGP.' }}
+                        </p>
                     </div>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 flex items-start gap-3.5">
@@ -324,8 +340,17 @@ const submitVip = async () => {
                         <Headphones class="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 class="font-bold text-sm text-[#0D0F13]">24/7 Supplement Coach</h3>
-                        <p class="text-xs text-[#5C6370] mt-1">Direct WhatsApp & phone guidance at +20 122 828 8658 anytime.</p>
+                        <h3 class="font-bold text-sm text-[#0D0F13]">
+                            {{ state.lang === 'ar' ? 'دعم واستشارات 24 ساعة' : '24/7 Supplement Coach' }}
+                        </h3>
+                        <p class="text-xs text-[#5C6370] mt-1">
+                            <template v-if="state.lang === 'ar'">
+                                تواصل مباشر على واتساب وهاتف <span dir="ltr" class="inline-block font-semibold tabular-nums">+20 122 828 8658</span> في أي وقت.
+                            </template>
+                            <template v-else>
+                                Direct WhatsApp & phone guidance at +20 122 828 8658 anytime.
+                            </template>
+                        </p>
                     </div>
                 </div>
             </div>
@@ -355,7 +380,7 @@ const submitVip = async () => {
                             v-model="vipContact"
                             required
                             type="text"
-                            placeholder="WhatsApp number or email..."
+                            :placeholder="state.lang === 'ar' ? 'رقم الواتساب أو البريد الإلكتروني...' : 'WhatsApp number or email...'"
                             class="flex-1 h-12 px-4 rounded-xl bg-white text-[#181A20] placeholder:text-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#FE831C]"
                         />
                         <button
