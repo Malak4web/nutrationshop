@@ -17,9 +17,19 @@ const savedWishlist = (() => {
     }
 })();
 
+const initialLang = (() => {
+    if (typeof window !== 'undefined') {
+        const p = window.location.pathname || '/';
+        if (p === '/ar' || p.startsWith('/ar/')) {
+            return 'ar';
+        }
+    }
+    return localStorage.getItem('ns_lang') || 'en';
+})();
+
 const state = reactive({
     loading: true,
-    lang: localStorage.getItem('ns_lang') || 'en',
+    lang: initialLang,
     view: 'store', // 'store' | 'admin'
     store: {
         name: 'NUTRITION SHOP',

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
 import {
     Home,
     Compass,
@@ -44,6 +44,10 @@ const screenTitle = computed(() => {
             const cat = state.categories.find((c) => c.slug === route.params.slug);
             return ar && cat?.name_ar ? cat.name_ar : (cat?.name || route.params.slug);
         }
+        case 'brands': return ar ? 'البراندات الأصلية' : 'Authentic Brands';
+        case 'brand-detail': return String(route.params.slug || '').replace(/-/g, ' ');
+        case 'guides': return ar ? 'أدلة الشراء والمقارنات' : 'Buying Guides';
+        case 'guide-detail': return ar ? 'دليل الشراء' : 'Buying Guide';
         case 'stack-builder': return ar ? 'صمّم كورسك (-10%)' : 'Stack Builder';
         case 'track-order': return ar ? 'تتبع طلبك' : 'Track Order';
         case 'wishlist': return ar ? 'المفضلة' : 'Wishlist';
@@ -155,6 +159,7 @@ const isActive = (name) => {
             <MobileTrackOrderScreen v-else-if="route.name === 'track-order'" />
             <MobileWishlistScreen v-else-if="route.name === 'wishlist'" />
             <MobileContactScreen v-else-if="route.name === 'contact'" />
+            <RouterView v-else-if="['brands', 'brand-detail', 'guides', 'guide-detail'].includes(route.name)" />
             <MobileHomeScreen v-else @open-search="searchOpen = true" />
         </main>
 

@@ -1,15 +1,32 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
-import { ChevronRight, Flame, SlidersHorizontal } from 'lucide-vue-next';
+import { ChevronRight, Flame, SlidersHorizontal, BookOpen, ArrowUpRight } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 import ProductCard from '../components/ProductCard.vue';
+import FaqAccordion from '../components/FaqAccordion.vue';
 
 const route = useRoute();
 const { state, t } = useStore();
 
 const onSaleOnly = ref(false);
 const sortBy = ref('featured');
+const categoryFaqs = ref([]);
+const relatedGuide = ref(null);
+
+const loadCategorySeo = async (slug) => {
+    try {
+        const res = await fetch(`/api/store/categories/${slug}/seo`);
+        if (res.ok) {
+            const data = await res.json();
+            categoryFaqs.value = data.faqs || [];
+            relatedGuide.value = data.related_guide || null;
+        }
+    } catch {
+        categoryFaqs.value = [];
+        relatedGuide.value = null;
+    }
+};
 
 const currentCategory = computed(() =>
     state.categories.find((c) => c.slug === route.params.slug) || null
@@ -28,10 +45,15 @@ const products = computed(() => {
     return list;
 });
 
-watch(() => route.params.slug, () => {
+watch(() => route.params.slug, (newSlug) => {
     onSaleOnly.value = false;
     sortBy.value = 'featured';
+    if (newSlug) loadCategorySeo(newSlug);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+onMounted(() => {
+    if (route.params.slug) loadCategorySeo(route.params.slug);
 });
 </script>
 
@@ -123,6 +145,41 @@ watch(() => route.params.slug, () => {
             </div>
             <div v-else class="bg-white rounded-3xl border border-slate-200 p-14 text-center">
                 <p class="font-bold text-lg text-[#0D0F13]">No products match your filter in this category.</p>
+            </div>
+
+            <!-- Related AEO/GEO Buying Guide Callout -->
+            <RouterLink
+                v-if="relatedGuide"
+                :to="`/guides/${relatedGuide.slug}`"
+                class="mt-10 block bg-[#0D0F13] text-white rounded-3xl p-6 sm:p-7 border border-white/10 hover:border-[#FE831C] transition-colors group"
+            >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FE831C] uppercase">
+                            <BookOpen class="w-4 h-4" />
+                            <span>{{ state.lang === 'ar' ? 'دليل الشراء والمقارنة 2026' : '2026 Egypt Buying Guide' }}</span>
+                        </div>
+                        <h2 class="font-display font-extrabold text-xl sm:text-2xl group-hover:text-[#FE831C] transition-colors">
+                            {{ state.lang === 'ar' ? relatedGuide.title_ar : relatedGuide.title_en }}
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-300 line-clamp-2 max-w-3xl">
+                            {{ state.lang === 'ar' ? relatedGuide.quick_answer_ar : relatedGuide.quick_answer_en }}
+                        </p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-4 h-10 rounded-xl bg-[#FE831C] text-[#0D0F13] font-extrabold text-xs shrink-0 self-start sm:self-center">
+                        <span>{{ state.lang === 'ar' ? 'اقرأ الدليل' : 'Read Guide' }}</span>
+                        <ArrowUpRight class="w-4 h-4 rtl:-scale-x-100" />
+                    </span>
+                </div>
+            </RouterLink>
+
+            <!-- Category AEO/GEO FAQ Accordion -->
+            <div class="mt-8">
+                <FaqAccordion
+                    :faqs="categoryFaqs"
+                    :title-en="`${currentCategory?.name || 'Supplements'} in Egypt — FAQ`"
+                    :title-ar="`الأسئلة الشائعة عن ${currentCategory?.name_ar || currentCategory?.name || 'المكملات'} في مصر`"
+                />
             </div>
         </section>
     </div>

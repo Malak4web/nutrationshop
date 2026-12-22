@@ -80,9 +80,10 @@ onMounted(() => {
                     <ul class="space-y-1.5 text-xs">
                         <li><RouterLink to="/shop" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تصفح كل المكملات' : 'Shop All Supplements' }}</RouterLink></li>
                         <li><RouterLink to="/categories" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'كل التصنيفات' : 'All Categories' }}</RouterLink></li>
+                        <li><RouterLink to="/brands" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'البراندات الأصلية' : 'Authentic Brands' }}</RouterLink></li>
+                        <li><RouterLink to="/guides" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'أدلة الشراء والمقارنات' : 'Buying Guides & Comparisons' }}</RouterLink></li>
                         <li><RouterLink to="/stack-builder" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)' }}</RouterLink></li>
                         <li><RouterLink to="/track-order" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تتبع طلبك' : 'Track Your Order' }}</RouterLink></li>
-                        <li><RouterLink to="/wishlist" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'المفضلة' : 'Saved Wishlist' }}</RouterLink></li>
                         <li><RouterLink to="/contact" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'الدعم والضمان' : 'Authenticity & Support' }}</RouterLink></li>
                     </ul>
                 </div>

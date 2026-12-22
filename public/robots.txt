@@ -3,4 +3,24 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
+# Explicitly allow AI Search & Answer Engines (GEO / AEO)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
 Sitemap: https://nutritionshop4me.com/sitemap.xml
+# LLMs Discovery: https://nutritionshop4me.com/llms.txt

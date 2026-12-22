@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="{{ $seo['lang'] ?? 'en' }}" dir="{{ $seo['dir'] ?? 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,7 +13,14 @@
     <meta name="description" content="{{ $seo['description'] ?? '100% authentic factory-sealed supplements delivered fast across Egypt.' }}">
     <meta name="robots" content="{{ $seo['robots'] ?? 'index, follow' }}">
     <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
+    @foreach($seo['alternates'] ?? [] as $alt)
+    <link rel="alternate" hreflang="{{ $alt['hreflang'] }}" href="{{ $alt['href'] }}">
+    @endforeach
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ url('/llms.txt') }}">
     <link rel="icon" type="image/png" href="/images/brand/logo.png">
+    @if(!empty($seo['preload_image']))
+    <link rel="preload" as="image" href="{{ $seo['preload_image'] }}">
+    @endif
 
     <!-- Open Graph / WhatsApp / Facebook Rich Preview -->
     <meta property="og:site_name" content="NUTRITION SHOP">
@@ -22,8 +29,8 @@
     <meta property="og:description" content="{{ $seo['description'] ?? '' }}">
     <meta property="og:url" content="{{ $seo['canonical'] ?? url()->current() }}">
     <meta property="og:image" content="{{ $seo['og_image'] ?? url('/images/brand/logo.png') }}">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:locale:alternate" content="ar_EG">
+    <meta property="og:locale" content="{{ ($seo['lang'] ?? 'en') === 'ar' ? 'ar_EG' : 'en_US' }}">
+    <meta property="og:locale:alternate" content="{{ ($seo['lang'] ?? 'en') === 'ar' ? 'en_US' : 'ar_EG' }}">
     @if(!empty($seo['product_price']))
     <meta property="product:price:amount" content="{{ $seo['product_price'] }}">
     <meta property="product:price:currency" content="{{ $seo['product_currency'] ?? 'EGP' }}">
@@ -35,7 +42,7 @@
     <meta name="twitter:description" content="{{ $seo['description'] ?? '' }}">
     <meta name="twitter:image" content="{{ $seo['og_image'] ?? url('/images/brand/logo.png') }}">
 
-    <!-- Google Rich Snippets JSON-LD Structured Data -->
+    <!-- Google Rich Snippets & AEO/GEO JSON-LD Structured Data -->
     @foreach($seo['schemas'] ?? [] as $schema)
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     @endforeach
@@ -46,21 +53,31 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F6F7F9] text-[#181A20] antialiased">
+    {{-- Full Semantic Server-Side Rendered Content inside #app so Googlebot, ChatGPT, Perplexity & Claude read 100% of page facts without JS; Vue mounts and hydrates seamlessly --}}
     <div id="app">
-        {{-- Semantic Server-Rendered Fallback for Search Crawlers before JS Hydration --}}
-        <noscript>
-            <main style="max-width: 960px; margin: 40px auto; padding: 24px; font-family: sans-serif;">
-                <h1>{{ $seo['ssr_heading'] ?? 'NUTRITION SHOP — Strength Starts Here' }}</h1>
-                <p>{{ $seo['ssr_body'] ?? '' }}</p>
-                <nav>
-                    <a href="/">Home</a> |
-                    <a href="/shop">Shop All Supplements</a> |
-                    <a href="/categories">Categories</a> |
-                    <a href="/stack-builder">Stack Builder</a> |
-                    <a href="/contact">Support & Guarantee</a>
+        <main style="max-width: 1120px; margin: 0 auto; padding: 32px 20px; font-family: 'Lexend Deca', 'Cairo', sans-serif; color: #181A20;">
+            <header style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0;">
+                <a href="{{ ($seo['lang'] ?? 'en') === 'ar' ? '/ar' : '/' }}" style="font-weight: 800; font-size: 20px; color: #0D0F13; text-decoration: none;">NUTRITION SHOP Egypt</a>
+                <nav aria-label="Main Navigation" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px;">
+                    <a href="/">Home</a>
+                    <a href="/shop">Shop All Supplements</a>
+                    <a href="/categories">Categories</a>
+                    <a href="/brands">Brands</a>
+                    <a href="/guides">Buying Guides</a>
+                    <a href="/stack-builder">Stack Builder (-10%)</a>
+                    <a href="/contact">Support &amp; Guarantee</a>
+                    <a href="/ar">العربية</a>
                 </nav>
-            </main>
-        </noscript>
+            </header>
+            @if(!empty($seo['ssr_html']))
+                {!! $seo['ssr_html'] !!}
+            @else
+                <article>
+                    <h1 style="font-size: 28px; font-weight: 800;">{{ $seo['ssr_heading'] ?? 'NUTRITION SHOP — Strength Starts Here' }}</h1>
+                    <p style="margin-top: 12px; line-height: 1.7;">{{ $seo['ssr_body'] ?? '' }}</p>
+                </article>
+            @endif
+        </main>
     </div>
 </body>
 </html>

@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\Subscriber;
+use App\Support\SeoKnowledge;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class StoreController extends Controller
 {
@@ -120,7 +123,7 @@ class StoreController extends Controller
     public function show(string $slug): JsonResponse
     {
         $product = Product::query()
-            ->with('category:id,name,name_ar,slug')
+            ->with(['category:id,name,name_ar,slug', 'reviews'])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -132,10 +135,160 @@ class StoreController extends Controller
             ->limit(4)
             ->get();
 
+        $dbReviews = $product->reviews->map(fn (ProductReview $r) => [
+            'id' => $r->id,
+            'author_name' => $r->author_name,
+            'city' => $r->city ?: 'Egypt',
+            'rating' => $r->rating,
+            'title' => $r->title,
+            'body' => $r->body,
+            'is_verified' => $r->is_verified,
+            'date' => optional($r->created_at)->format('Y-m-d'),
+        ])->values()->all();
+
+        $reviews = count($dbReviews) > 0
+            ? $dbReviews
+            : SeoKnowledge::fallbackReviewsForProduct($product);
+
         return response()->json([
             'product' => $product,
+            'brand_slug' => $product->brand ? Str::slug($product->brand) : null,
+            'faqs' => SeoKnowledge::productFaqs($product),
+            'reviews' => $reviews,
             'related' => $related,
         ]);
+    }
+
+    public function storeReview(Request $request, string $slug): JsonResponse
+    {
+        $product = Product::query()->where('slug', $slug)->firstOrFail();
+
+        $data = $request->validate([
+            'author_name' => ['required', 'string', 'min:2', 'max:120'],
+            'city' => ['nullable', 'string', 'max:80'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:160'],
+            'body' => ['required', 'string', 'min:8', 'max:1000'],
+        ]);
+
+        $review = $product->reviews()->create([
+            'author_name' => trim($data['author_name']),
+            'city' => ! empty($data['city']) ? trim($data['city']) : 'Cairo, Egypt',
+            'rating' => (int) $data['rating'],
+            'title' => ! empty($data['title']) ? trim($data['title']) : null,
+            'body' => trim($data['body']),
+            'is_verified' => true,
+            'is_approved' => true,
+        ]);
+
+        $approvedCount = $product->reviews()->count();
+        $avgRating = round((float) $product->reviews()->avg('rating'), 2);
+        $product->update([
+            'reviews_count' => max((int) $product->reviews_count, $approvedCount),
+            'rating' => $avgRating > 0 ? $avgRating : $product->rating,
+        ]);
+
+        return response()->json([
+            'review' => [
+                'id' => $review->id,
+                'author_name' => $review->author_name,
+                'city' => $review->city,
+                'rating' => $review->rating,
+                'title' => $review->title,
+                'body' => $review->body,
+                'is_verified' => $review->is_verified,
+                'date' => optional($review->created_at)->format('Y-m-d'),
+            ],
+            'message' => 'Thank you! Your review has been published.',
+        ], 201);
+    }
+
+    public function categorySeo(string $slug): JsonResponse
+    {
+        $category = Category::query()
+            ->with(['products' => fn ($q) => $q->where('is_active', true)])
+            ->where('slug', strtolower($slug))
+            ->firstOrFail();
+
+        $relatedGuide = collect(SeoKnowledge::guides())
+            ->firstWhere('category_slug', $category->slug);
+
+        return response()->json([
+            'category' => $category->only(['id', 'name', 'name_ar', 'slug', 'description']),
+            'faqs' => SeoKnowledge::categoryFaqs($category, $category->products),
+            'related_guide' => $relatedGuide ? [
+                'slug' => $relatedGuide['slug'],
+                'title_en' => $relatedGuide['title_en'],
+                'title_ar' => $relatedGuide['title_ar'],
+                'quick_answer_en' => $relatedGuide['quick_answer_en'],
+                'quick_answer_ar' => $relatedGuide['quick_answer_ar'],
+            ] : null,
+        ]);
+    }
+
+    public function brands(): JsonResponse
+    {
+        $brands = SeoKnowledge::allBrands()->map(fn (array $b) => [
+            'name' => $b['name'],
+            'slug' => $b['slug'],
+            'origin' => $b['origin'],
+            'summary_en' => $b['summary_en'],
+            'summary_ar' => $b['summary_ar'],
+            'products_count' => $b['products_count'],
+            'min_price' => $b['min_price'],
+            'max_price' => $b['max_price'],
+            'featured_image' => $b['featured_image'],
+            'categories' => $b['categories'],
+        ])->values();
+
+        return response()->json(['brands' => $brands]);
+    }
+
+    public function brandShow(string $slug): JsonResponse
+    {
+        $brand = SeoKnowledge::findBrand($slug);
+        abort_if(! $brand, 404);
+
+        return response()->json([
+            'brand' => [
+                'name' => $brand['name'],
+                'slug' => $brand['slug'],
+                'origin' => $brand['origin'],
+                'summary_en' => $brand['summary_en'],
+                'summary_ar' => $brand['summary_ar'],
+                'products_count' => $brand['products_count'],
+                'min_price' => $brand['min_price'],
+                'max_price' => $brand['max_price'],
+                'featured_image' => $brand['featured_image'],
+                'categories' => $brand['categories'],
+            ],
+            'products' => $brand['products'],
+            'faqs' => SeoKnowledge::brandFaqs($brand),
+        ]);
+    }
+
+    public function guides(): JsonResponse
+    {
+        $guides = collect(SeoKnowledge::guides())->map(fn (array $g) => [
+            'slug' => $g['slug'],
+            'category_slug' => $g['category_slug'],
+            'updated_at' => $g['updated_at'],
+            'reading_minutes' => $g['reading_minutes'],
+            'title_en' => $g['title_en'],
+            'title_ar' => $g['title_ar'],
+            'quick_answer_en' => $g['quick_answer_en'],
+            'quick_answer_ar' => $g['quick_answer_ar'],
+        ])->values();
+
+        return response()->json(['guides' => $guides]);
+    }
+
+    public function guideShow(string $slug): JsonResponse
+    {
+        $guide = SeoKnowledge::findGuide($slug);
+        abort_if(! $guide, 404);
+
+        return response()->json(['guide' => $guide]);
     }
 
     public function stackBuilder(Request $request): JsonResponse

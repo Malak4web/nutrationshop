@@ -9,6 +9,12 @@ Route::prefix('store')->group(function () {
     Route::get('/bootstrap', [StoreController::class, 'bootstrap']);
     Route::get('/products', [StoreController::class, 'products']);
     Route::get('/products/{slug}', [StoreController::class, 'show']);
+    Route::post('/products/{slug}/reviews', [StoreController::class, 'storeReview']);
+    Route::get('/categories/{slug}/seo', [StoreController::class, 'categorySeo']);
+    Route::get('/brands', [StoreController::class, 'brands']);
+    Route::get('/brands/{slug}', [StoreController::class, 'brandShow']);
+    Route::get('/guides', [StoreController::class, 'guides']);
+    Route::get('/guides/{slug}', [StoreController::class, 'guideShow']);
     Route::get('/stack-builder', [StoreController::class, 'stackBuilder']);
     Route::post('/coupons/validate', [StoreController::class, 'validateCoupon']);
     Route::post('/subscribe', [StoreController::class, 'subscribe']);

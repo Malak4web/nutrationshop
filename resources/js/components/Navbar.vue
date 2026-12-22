@@ -61,6 +61,8 @@ const navLinks = computed(() => [
     { to: '/', label: state.lang === 'ar' ? 'الرئيسية' : 'Home' },
     { to: '/shop', label: state.lang === 'ar' ? 'المتجر الكامل' : 'Shop All' },
     { to: '/categories', label: state.lang === 'ar' ? 'التصنيفات' : 'Categories' },
+    { to: '/brands', label: state.lang === 'ar' ? 'البراندات' : 'Brands' },
+    { to: '/guides', label: state.lang === 'ar' ? 'الأدلة والمقارنات' : 'Guides' },
     { to: '/stack-builder', label: state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)', highlight: true },
     { to: '/track-order', label: state.lang === 'ar' ? 'تتبع طلبك' : 'Track Order' },
     { to: '/contact', label: state.lang === 'ar' ? 'الدعم والضمان' : 'Support & Guarantee' },

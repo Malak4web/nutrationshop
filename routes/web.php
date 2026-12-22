@@ -3,6 +3,13 @@
 use App\Http\Controllers\SeoController;
 use Illuminate\Support\Facades\Route;
 
+// GEO / AI Discovery Files (llms.txt standard)
+Route::get('/llms.txt', [SeoController::class, 'llmsTxt']);
+Route::get('/llms-full.txt', [SeoController::class, 'llmsFullTxt']);
+
+// Google Merchant Center Free Shopping Feed (RSS 2.0 + Google Base namespace)
+Route::get('/feeds/google-merchant.xml', [SeoController::class, 'googleMerchantFeed']);
+
 // Dynamic XML Sitemap + Legacy Yoast/RankMath/RSS 301 Redirects
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
 Route::permanentRedirect('/sitemap_index.xml', '/sitemap.xml');
@@ -33,5 +40,5 @@ Route::permanentRedirect('/about-us', '/contact');
 Route::match(['get', 'head'], '/{wpPath}', [SeoController::class, 'gone'])
     ->where('wpPath', '(wp-admin|wp-content|wp-includes|wp-json|feed|comments|author)(/.*)?|wp-login\.php|xmlrpc\.php|trust\.php');
 
-// All Storefront & Admin SPA Routes with Server-Side SEO Injection
+// All Storefront & Admin SPA Routes (EN & /ar bilingual) with Full Server-Side SEO/AEO/GEO Injection
 Route::get('/{any?}', [SeoController::class, 'render'])->where('any', '.*');

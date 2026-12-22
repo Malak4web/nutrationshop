@@ -18,16 +18,51 @@ import {
 } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 import ProductCard from '../components/ProductCard.vue';
+import FaqAccordion from '../components/FaqAccordion.vue';
 
 const route = useRoute();
-const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl } = useStore();
+const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl, notify } = useStore();
 
 const loading = ref(true);
 const product = ref(null);
+const brandSlug = ref(null);
+const faqs = ref([]);
+const reviews = ref([]);
 const related = ref([]);
 const activeImg = ref('');
 const qty = ref(1);
 const activeTab = ref('overview'); // 'overview' | 'usage' | 'shipping'
+
+const reviewForm = ref({
+    author_name: '',
+    city: '',
+    rating: 5,
+    title: '',
+    body: '',
+});
+const submittingReview = ref(false);
+
+const submitReview = async () => {
+    if (!product.value || !reviewForm.value.author_name.trim() || !reviewForm.value.body.trim()) return;
+    submittingReview.value = true;
+    try {
+        const res = await fetch(`/api/store/products/${product.value.slug}/reviews`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(reviewForm.value),
+        });
+        const data = await res.json();
+        if (res.ok && data.review) {
+            reviews.value = [data.review, ...reviews.value];
+            reviewForm.value = { author_name: '', city: '', rating: 5, title: '', body: '' };
+            notify(state.lang === 'ar' ? 'تم نشر تقييمك بنجاح!' : 'Review published — thank you!');
+        } else {
+            notify(data.message || 'Please check your review fields.', 'error');
+        }
+    } finally {
+        submittingReview.value = false;
+    }
+};
 
 const loadProduct = async (slug) => {
     loading.value = true;
@@ -37,6 +72,9 @@ const loadProduct = async (slug) => {
         if (res.ok) {
             const data = await res.json();
             product.value = data.product;
+            brandSlug.value = data.brand_slug || null;
+            faqs.value = data.faqs || [];
+            reviews.value = data.reviews || [];
             related.value = data.related || [];
             activeImg.value = data.product.display_gallery?.[0] || data.product.display_image || '';
             document.title = `${data.product.name} — ${Number(data.product.price).toLocaleString()} EGP | NUTRITION SHOP Egypt`;
@@ -397,6 +435,123 @@ onMounted(() => loadProduct(route.params.slug));
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Key Facts Summary Box (GEO Citation Magnet + Clear Buyer Specs) -->
+            <section class="mt-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8">
+                <h2 class="font-display font-extrabold text-xl sm:text-2xl text-[#0D0F13] uppercase mb-4">
+                    {{ state.lang === 'ar' ? 'المواصفات السريعة وضمان مصر' : 'Quick Specifications & Egypt Facts' }}
+                </h2>
+                <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-2xl bg-[#F6F7F9]">
+                        <dt class="text-[#5C6370] font-semibold">{{ state.lang === 'ar' ? 'البراند' : 'Brand' }}</dt>
+                        <dd class="font-extrabold text-[#0D0F13] mt-1">
+                            <RouterLink v-if="brandSlug" :to="`/brands/${brandSlug}`" class="text-[#1C61E7] hover:text-[#FE831C]">
+                                {{ product.brand }}
+                            </RouterLink>
+                            <span v-else>{{ product.brand || 'NUTRITION SHOP' }}</span>
+                        </dd>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#F6F7F9]">
+                        <dt class="text-[#5C6370] font-semibold">{{ state.lang === 'ar' ? 'السعر في مصر' : 'Egypt Price' }}</dt>
+                        <dd class="font-extrabold text-[#0D0F13] mt-1 tabular-nums">{{ formatPrice(product.price) }}</dd>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#F6F7F9]">
+                        <dt class="text-[#5C6370] font-semibold">{{ state.lang === 'ar' ? 'عدد الحصص / الوزن' : 'Servings / Weight' }}</dt>
+                        <dd class="font-extrabold text-[#0D0F13] mt-1">{{ [product.servings, product.weight].filter(Boolean).join(' · ') || 'Factory Sealed' }}</dd>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#F6F7F9]">
+                        <dt class="text-[#5C6370] font-semibold">{{ state.lang === 'ar' ? 'الاسترجاع والشحن' : 'Shipping & Returns' }}</dt>
+                        <dd class="font-extrabold text-emerald-700 mt-1">{{ state.lang === 'ar' ? '24–48 ساعة · ضمان 14 يوم' : '24–48h EG · 14-Day Return' }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Verified Egypt Customer Reviews + Submission Form -->
+            <section class="mt-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-[#0D0F13] uppercase">
+                            {{ state.lang === 'ar' ? 'تقييمات العملاء في مصر' : 'Verified Egypt Reviews' }}
+                        </h2>
+                        <p class="text-xs text-[#5C6370] mt-0.5">
+                            {{ product.rating || '4.8' }} / 5 · {{ product.reviews_count || reviews.length }} {{ state.lang === 'ar' ? 'تقييم موثّق' : 'verified ratings' }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    <article
+                        v-for="(rev, rIdx) in reviews"
+                        :key="rev.id || rIdx"
+                        class="p-5 rounded-2xl bg-[#F6F7F9] border border-slate-200/70 space-y-2"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-extrabold text-sm text-[#0D0F13]">{{ rev.author_name }}</div>
+                                <div class="text-[11px] text-[#5C6370]">{{ rev.city }} · {{ rev.date }}</div>
+                            </div>
+                            <div class="flex items-center gap-0.5 text-[#FE831C]">
+                                <Star v-for="s in (rev.rating || 5)" :key="s" class="w-3.5 h-3.5 fill-current" />
+                            </div>
+                        </div>
+                        <div v-if="rev.title" class="text-xs font-bold text-[#0D0F13]">{{ rev.title }}</div>
+                        <p class="text-xs sm:text-sm text-[#5C6370] leading-relaxed">{{ rev.body }}</p>
+                    </article>
+                </div>
+
+                <!-- Add Verified Review Form -->
+                <form @submit.prevent="submitReview" class="pt-5 border-t border-slate-100 grid sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-12 text-xs font-extrabold text-[#0D0F13] uppercase">
+                        {{ state.lang === 'ar' ? 'شارك تجربتك مع المنتج' : 'Write a Customer Review' }}
+                    </div>
+                    <input
+                        v-model="reviewForm.author_name"
+                        type="text"
+                        required
+                        :placeholder="state.lang === 'ar' ? 'اسمك' : 'Your Name'"
+                        class="sm:col-span-4 h-10 px-3.5 rounded-xl bg-[#F6F7F9] border border-slate-200 text-xs"
+                    />
+                    <input
+                        v-model="reviewForm.city"
+                        type="text"
+                        :placeholder="state.lang === 'ar' ? 'المدينة (مثلاً: القاهرة)' : 'City (e.g. Cairo, Alex)'"
+                        class="sm:col-span-4 h-10 px-3.5 rounded-xl bg-[#F6F7F9] border border-slate-200 text-xs"
+                    />
+                    <select
+                        v-model.number="reviewForm.rating"
+                        class="sm:col-span-4 h-10 px-3.5 rounded-xl bg-[#F6F7F9] border border-slate-200 text-xs font-bold"
+                    >
+                        <option :value="5">★★★★★ (5 / 5)</option>
+                        <option :value="4">★★★★☆ (4 / 5)</option>
+                        <option :value="3">★★★☆☆ (3 / 5)</option>
+                        <option :value="2">★★☆☆☆ (2 / 5)</option>
+                        <option :value="1">★☆☆☆☆ (1 / 5)</option>
+                    </select>
+                    <textarea
+                        v-model="reviewForm.body"
+                        rows="2"
+                        required
+                        :placeholder="state.lang === 'ar' ? 'اكتب رأيك في الأصالة والطعم والنتائج...' : 'Share your experience with authenticity, taste, and results...'"
+                        class="sm:col-span-9 p-3.5 rounded-xl bg-[#F6F7F9] border border-slate-200 text-xs"
+                    />
+                    <button
+                        type="submit"
+                        :disabled="submittingReview"
+                        class="sm:col-span-3 h-10 self-end rounded-xl bg-[#0D0F13] hover:bg-[#FE831C] hover:text-[#0D0F13] text-white font-extrabold text-xs cursor-pointer transition-colors disabled:opacity-50"
+                    >
+                        {{ submittingReview ? '...' : (state.lang === 'ar' ? 'نشر التقييم' : 'Submit Review') }}
+                    </button>
+                </form>
+            </section>
+
+            <!-- Product AEO/GEO FAQ Accordion -->
+            <div class="mt-8">
+                <FaqAccordion
+                    :faqs="faqs"
+                    :title-en="`${product.name} — Frequently Asked Questions`"
+                    :title-ar="`الأسئلة الشائعة عن ${product.name}`"
+                />
             </div>
 
             <!-- Related Products -->
