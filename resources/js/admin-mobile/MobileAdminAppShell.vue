@@ -17,6 +17,7 @@ import MobileAdminProducts from './screens/MobileAdminProducts.vue';
 import MobileAdminCustomers from './screens/MobileAdminCustomers.vue';
 import MobileAdminMore from './screens/MobileAdminMore.vue';
 import AdminCategoriesTab from '../admin/tabs/AdminCategoriesTab.vue';
+import AdminAttributesTab from '../admin/tabs/AdminAttributesTab.vue';
 import AdminCouponsTab from '../admin/tabs/AdminCouponsTab.vue';
 import AdminReviewsTab from '../admin/tabs/AdminReviewsTab.vue';
 import AdminSubscribersTab from '../admin/tabs/AdminSubscribersTab.vue';
@@ -39,6 +40,7 @@ const headerTitle = computed(() => {
         case 'products': return t('المنتجات والمخزون', 'Products');
         case 'customers': return t('العملاء (CRM)', 'Customers');
         case 'more': return t('المزيد والإعدادات', 'More & Tools');
+        case 'attributes': return t('خصائص المنتجات', 'Dynamic Attributes');
         case 'categories': return t('التصنيفات', 'Categories');
         case 'coupons': return t('أكواد الخصم', 'Promo Codes');
         case 'reviews': return t('التقييمات', 'Reviews');
@@ -123,7 +125,8 @@ const handleQuickAddProduct = () => {
 
             <!-- Dedicated Sub-Screens Wrapper (Touch-Padded) -->
             <div v-else class="px-4 py-4">
-                <AdminCategoriesTab v-if="adminState.activeSection === 'categories'" />
+                <AdminAttributesTab v-if="adminState.activeSection === 'attributes'" />
+                <AdminCategoriesTab v-else-if="adminState.activeSection === 'categories'" />
                 <AdminCouponsTab v-else-if="adminState.activeSection === 'coupons'" />
                 <AdminReviewsTab v-else-if="adminState.activeSection === 'reviews'" />
                 <AdminSubscribersTab v-else-if="adminState.activeSection === 'subscribers'" />

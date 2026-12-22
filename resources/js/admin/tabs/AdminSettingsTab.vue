@@ -1,9 +1,18 @@
 <script setup>
 import { ref, watch } from 'vue';
-import { Settings, Save, KeyRound } from 'lucide-vue-next';
+import {
+    Settings,
+    Save,
+    KeyRound,
+    Wallet,
+    MessageCircle,
+    Send,
+    ExternalLink,
+    CheckCircle2,
+} from 'lucide-vue-next';
 import { useAdminStore } from '../useAdminStore';
 
-const { adminState, t, can, saveSettings, changeOwnPassword } = useAdminStore();
+const { adminState, t, can, saveSettings, changeOwnPassword, testWhatsAppAlert } = useAdminStore();
 
 const form = ref({
     store_name: '',
@@ -16,9 +25,25 @@ const form = ref({
     flat_shipping_fee: '75',
     shipping_badge: '',
     announcement_bar: '',
+    instapay_enabled: '1',
+    instapay_handle: '',
+    instapay_name: '',
+    vodafone_cash_enabled: '1',
+    vodafone_cash_number: '',
+    vodafone_cash_name: '',
+    payment_instructions_ar: '',
+    payment_instructions_en: '',
+    admin_whatsapp_notify_enabled: '1',
+    admin_whatsapp_notify_number: '',
+    admin_whatsapp_provider: 'none',
+    admin_whatsapp_api_key: '',
+    admin_whatsapp_instance_id: '',
+    admin_whatsapp_webhook_url: '',
 });
 
 const savingSettings = ref(false);
+const testingWa = ref(false);
+const waTestResult = ref(null);
 const passForm = ref({ current: '', next: '' });
 const savingPass = ref(false);
 
@@ -36,6 +61,13 @@ const submitSettings = async () => {
     savingSettings.value = false;
 };
 
+const handleTestWhatsApp = async () => {
+    testingWa.value = true;
+    await saveSettings(form.value);
+    waTestResult.value = await testWhatsAppAlert(form.value.admin_whatsapp_notify_number);
+    testingWa.value = false;
+};
+
 const submitPassword = async () => {
     savingPass.value = true;
     const ok = await changeOwnPassword(passForm.value.current, passForm.value.next);
@@ -45,99 +77,328 @@ const submitPassword = async () => {
 </script>
 
 <template>
-    <div class="grid lg:grid-cols-12 gap-5">
-        <!-- Store Configuration -->
-        <form
-            v-if="can('settings.view')"
-            @submit.prevent="submitSettings"
-            class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 space-y-4"
-        >
-            <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Settings class="w-5 h-5 text-[#FE831C]" />
-                <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
-                    {{ t('إعدادات المتجر والشحن', 'Store & Shipping Configuration') }}
-                </h3>
+    <div class="space-y-5">
+        <form v-if="can('settings.view')" @submit.prevent="submitSettings" class="space-y-5">
+            <!-- 1. InstaPay & Vodafone Cash Payments -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                            <Wallet class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
+                                {{ t('إعدادات الدفع الإلكتروني (InstaPay & Vodafone Cash)', 'Online Transfers (InstaPay & Vodafone Cash)') }}
+                            </h3>
+                            <p class="text-[11px] text-slate-500">
+                                {{ t('تظهر هذه الأرقام تلقائياً للعميل عند الدفع مع إمكانية النسخ ورفع صورة إيصال التحويل.', 'Displayed to customers at checkout with 1-tap copy and transfer receipt upload.') }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4 text-xs">
+                    <!-- InstaPay Box -->
+                    <div class="p-4 rounded-2xl border border-purple-200 bg-purple-50/40 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-sm text-purple-900">InstaPay Egypt</span>
+                            <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    :checked="form.instapay_enabled === '1'"
+                                    :disabled="!can('settings.manage')"
+                                    @change="form.instapay_enabled = $event.target.checked ? '1' : '0'"
+                                    class="w-4 h-4 accent-purple-600"
+                                />
+                                <span>{{ t('مفعّل', 'Enabled') }}</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('عنوان / رقم إنستا باي (IPA أو رقم الهاتف)', 'InstaPay Address / Phone') }}</label>
+                            <input
+                                v-model="form.instapay_handle"
+                                :disabled="!can('settings.manage')"
+                                dir="ltr"
+                                placeholder="nutritionshop@instapay  or  010XXXXXXXX"
+                                class="w-full h-10 px-3 rounded-xl border border-purple-200 bg-white font-bold"
+                            />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('اسم صاحب الحساب', 'Account Holder Name') }}</label>
+                            <input
+                                v-model="form.instapay_name"
+                                :disabled="!can('settings.manage')"
+                                placeholder="Nutrition Shop Egypt"
+                                class="w-full h-10 px-3 rounded-xl border border-purple-200 bg-white"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Vodafone Cash Box -->
+                    <div class="p-4 rounded-2xl border border-rose-200 bg-rose-50/40 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-sm text-rose-900">Vodafone Cash</span>
+                            <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    :checked="form.vodafone_cash_enabled === '1'"
+                                    :disabled="!can('settings.manage')"
+                                    @change="form.vodafone_cash_enabled = $event.target.checked ? '1' : '0'"
+                                    class="w-4 h-4 accent-rose-600"
+                                />
+                                <span>{{ t('مفعّل', 'Enabled') }}</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('رقم محفظة فودافون كاش', 'Vodafone Cash Wallet Number') }}</label>
+                            <input
+                                v-model="form.vodafone_cash_number"
+                                :disabled="!can('settings.manage')"
+                                dir="ltr"
+                                placeholder="010XXXXXXXX"
+                                class="w-full h-10 px-3 rounded-xl border border-rose-200 bg-white font-bold tabular-nums"
+                            />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('اسم صاحب المحفظة', 'Wallet Holder Name') }}</label>
+                            <input
+                                v-model="form.vodafone_cash_name"
+                                :disabled="!can('settings.manage')"
+                                placeholder="Nutrition Shop Wallet"
+                                class="w-full h-10 px-3 rounded-xl border border-rose-200 bg-white"
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold mb-1">{{ t('تعليمات الدفع للعميل (بالعربية)', 'Transfer Instructions (AR)') }}</label>
+                        <input v-model="form.payment_instructions_ar" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">{{ t('تعليمات الدفع للعميل (بالإنجليزية)', 'Transfer Instructions (EN)') }}</label>
+                        <input v-model="form.payment_instructions_en" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                    </div>
+                </div>
             </div>
 
-            <div class="grid sm:grid-cols-2 gap-3.5 text-xs">
-                <div>
-                    <label class="block font-bold mb-1">{{ t('اسم المتجر', 'Store Name') }}</label>
-                    <input v-model="form.store_name" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+            <!-- 2. Admin WhatsApp Order Notifications -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-[#25D366]/15 text-[#128C7E] flex items-center justify-center">
+                            <MessageCircle class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
+                                {{ t('إشعارات الطلبات الجديدة على واتساب الأدمن', 'Admin WhatsApp New-Order Alerts') }}
+                            </h3>
+                            <p class="text-[11px] text-slate-500">
+                                {{ t('حدد رقم الواتساب الذي يستقبل تفاصيل كل طلب جديد فور إتمامه (تلقائياً عبر API أو مباشر عبر wa.me).', 'Choose the exact WhatsApp number that receives every new order alert.') }}
+                            </p>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-extrabold cursor-pointer">
+                        <input
+                            type="checkbox"
+                            :checked="form.admin_whatsapp_notify_enabled === '1'"
+                            :disabled="!can('settings.manage')"
+                            @change="form.admin_whatsapp_notify_enabled = $event.target.checked ? '1' : '0'"
+                            class="w-4 h-4 accent-[#25D366]"
+                        />
+                        <span>{{ t('تفعيل إشعارات الواتساب', 'Enable Alerts') }}</span>
+                    </label>
                 </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('شارة الشحن', 'Shipping Badge') }}</label>
-                    <input v-model="form.shipping_badge" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+
+                <div class="grid md:grid-cols-2 gap-3.5 text-xs">
+                    <div>
+                        <label class="block font-bold mb-1">{{ t('رقم واتساب الأدمن المستلم للإشعارات (مع كود الدولة)', 'Admin Notification WhatsApp Number (with country code)') }}</label>
+                        <input
+                            v-model="form.admin_whatsapp_notify_number"
+                            :disabled="!can('settings.manage')"
+                            dir="ltr"
+                            placeholder="2010XXXXXXXX"
+                            class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold tabular-nums"
+                        />
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">{{ t('طريقة الإرسال التلقائي', 'Automatic Delivery Provider') }}</label>
+                        <select
+                            v-model="form.admin_whatsapp_provider"
+                            :disabled="!can('settings.manage')"
+                            class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                        >
+                            <option value="callmebot">{{ t('CallMeBot (مجاني - إرسال تلقائي فوري في 30 ثانية)', 'CallMeBot (Free Instant Auto-Send)') }}</option>
+                            <option value="ultramsg">{{ t('UltraMsg API (احترافي للشركات)', 'UltraMsg WhatsApp API') }}</option>
+                            <option value="meta_cloud">{{ t('Meta WhatsApp Cloud API (الرسمي)', 'Meta Official Cloud API') }}</option>
+                            <option value="webhook">{{ t('Webhook مخصص (n8n / Make / Evolution API)', 'Custom Webhook (n8n / Make / Evolution)') }}</option>
+                            <option value="none">{{ t('بدون API (رابط واتساب مباشر للعميل فقط)', 'Direct wa.me Only (No Server API)') }}</option>
+                        </select>
+                    </div>
+
+                    <div v-if="form.admin_whatsapp_provider === 'callmebot'" class="md:col-span-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 space-y-1">
+                        <div class="font-extrabold">{{ t('طريقة تفعيل CallMeBot المجاني في 30 ثانية:', 'How to activate Free CallMeBot in 30 seconds:') }}</div>
+                        <div>1. {{ t('احفظ الرقم +34 644 71 98 38 على موبايلك وأرسل له على واتساب:', 'Save +34 644 71 98 38 and send on WhatsApp:') }} <code>I allow callmebot to send me messages</code></div>
+                        <div>2. {{ t('سيرد عليك فوراً برقم API Key — ضعه بالأسفل واضغط "إرسال رسالة تجريبية"!', 'It replies instantly with your API Key — paste it below and click Test!') }}</div>
+                    </div>
+
+                    <div v-if="['callmebot', 'ultramsg', 'meta_cloud', 'webhook'].includes(form.admin_whatsapp_provider)">
+                        <label class="block font-bold mb-1">
+                            {{ form.admin_whatsapp_provider === 'callmebot' ? 'CallMeBot API Key' : form.admin_whatsapp_provider === 'meta_cloud' ? 'Meta Access Token' : 'API Token / Key' }}
+                        </label>
+                        <input
+                            v-model="form.admin_whatsapp_api_key"
+                            :disabled="!can('settings.manage')"
+                            dir="ltr"
+                            type="password"
+                            placeholder="••••••••••••"
+                            class="w-full h-10 px-3 rounded-xl border border-slate-200"
+                        />
+                    </div>
+
+                    <div v-if="['ultramsg', 'meta_cloud'].includes(form.admin_whatsapp_provider)">
+                        <label class="block font-bold mb-1">
+                            {{ form.admin_whatsapp_provider === 'meta_cloud' ? 'Meta Phone Number ID' : 'UltraMsg Instance ID (e.g. instance12345)' }}
+                        </label>
+                        <input
+                            v-model="form.admin_whatsapp_instance_id"
+                            :disabled="!can('settings.manage')"
+                            dir="ltr"
+                            class="w-full h-10 px-3 rounded-xl border border-slate-200"
+                        />
+                    </div>
+
+                    <div v-if="form.admin_whatsapp_provider === 'webhook'" class="md:col-span-2">
+                        <label class="block font-bold mb-1">Webhook Endpoint URL</label>
+                        <input
+                            v-model="form.admin_whatsapp_webhook_url"
+                            :disabled="!can('settings.manage')"
+                            dir="ltr"
+                            placeholder="https://your-n8n-or-evolution-api.com/webhook/order-alert"
+                            class="w-full h-10 px-3 rounded-xl border border-slate-200"
+                        />
+                    </div>
                 </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('الشعار بالإنجليزية', 'Tagline (EN)') }}</label>
-                    <input v-model="form.tagline" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('الشعار بالعربية', 'Tagline (AR)') }}</label>
-                    <input v-model="form.tagline_ar" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('رقم الهاتف', 'Phone Number') }}</label>
-                    <input v-model="form.phone" :disabled="!can('settings.manage')" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('رقم الواتساب (دولي بدون +)', 'WhatsApp (international digits)') }}</label>
-                    <input v-model="form.whatsapp" :disabled="!can('settings.manage')" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('سعر الشحن الثابت (EGP)', 'Flat Shipping Fee (EGP)') }}</label>
-                    <input v-model="form.flat_shipping_fee" type="number" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('الحد الأدنى للشحن المجاني (EGP)', 'Free Shipping Threshold (EGP)') }}</label>
-                    <input v-model="form.free_shipping_threshold" type="number" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('حد الحصول على شيكر مجاني (EGP)', 'Free Shaker Threshold (EGP)') }}</label>
-                    <input v-model="form.free_shaker_threshold" type="number" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
-                </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('شريط إعلان أعلى المتجر (اختياري)', 'Top Announcement Bar (optional)') }}</label>
-                    <input v-model="form.announcement_bar" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+
+                <div v-if="can('settings.manage')" class="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                        type="button"
+                        :disabled="testingWa"
+                        @click="handleTestWhatsApp"
+                        class="h-10 px-4 rounded-xl bg-[#25D366] hover:bg-[#1DA851] text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                        <Send class="w-3.5 h-3.5" />
+                        <span>{{ testingWa ? t('جاري الإرسال...', 'Sending...') : t('حفظ وإرسال رسالة تجريبية الآن', 'Save & Send Test Alert') }}</span>
+                    </button>
+
+                    <div v-if="waTestResult" class="flex items-center gap-2 text-xs font-bold">
+                        <CheckCircle2 v-if="waTestResult.sent" class="w-4 h-4 text-emerald-600" />
+                        <span :class="waTestResult.sent ? 'text-emerald-700' : 'text-slate-600'">{{ waTestResult.log }}</span>
+                        <a
+                            v-if="!waTestResult.sent && waTestResult.wa_url"
+                            :href="waTestResult.wa_url"
+                            target="_blank"
+                            rel="noopener"
+                            class="inline-flex items-center gap-1 text-[#1C61E7] underline"
+                        >
+                            <span>{{ t('جرّب الرابط المباشر', 'Open Direct Link') }}</span>
+                            <ExternalLink class="w-3 h-3" />
+                        </a>
+                    </div>
                 </div>
             </div>
 
-            <button
-                v-if="can('settings.manage')"
-                type="submit"
-                :disabled="savingSettings"
-                class="h-10 px-6 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
-            >
-                <Save class="w-4 h-4" />
-                <span>{{ t('حفظ إعدادات المتجر', 'Save Store Settings') }}</span>
-            </button>
-        </form>
+            <!-- 3. General Store & Shipping Configuration -->
+            <div class="grid lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                    <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <Settings class="w-5 h-5 text-[#FE831C]" />
+                        <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
+                            {{ t('إعدادات المتجر والشحن', 'Store & Shipping Configuration') }}
+                        </h3>
+                    </div>
 
-        <!-- Own Account Password -->
-        <form @submit.prevent="submitPassword" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit">
-            <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <KeyRound class="w-5 h-5 text-[#1C61E7]" />
-                <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
-                    {{ t('تغيير كلمة المرور', 'Change Password') }}
-                </h3>
-            </div>
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block font-bold mb-1">{{ t('كلمة المرور الحالية', 'Current Password') }}</label>
-                    <input v-model="passForm.current" type="password" required class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                    <div class="grid sm:grid-cols-2 gap-3.5 text-xs">
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('اسم المتجر', 'Store Name') }}</label>
+                            <input v-model="form.store_name" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('شارة الشحن', 'Shipping Badge') }}</label>
+                            <input v-model="form.shipping_badge" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('الشعار بالإنجليزية', 'Tagline (EN)') }}</label>
+                            <input v-model="form.tagline" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('الشعار بالعربية', 'Tagline (AR)') }}</label>
+                            <input v-model="form.tagline_ar" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('رقم الهاتف', 'Phone Number') }}</label>
+                            <input v-model="form.phone" :disabled="!can('settings.manage')" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('رقم واتساب خدمة العملاء', 'Storefront WhatsApp Number') }}</label>
+                            <input v-model="form.whatsapp" :disabled="!can('settings.manage')" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('سعر الشحن الثابت (EGP)', 'Flat Shipping Fee (EGP)') }}</label>
+                            <input v-model="form.flat_shipping_fee" type="number" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('الحد الأدنى للشحن المجاني (EGP)', 'Free Shipping Threshold (EGP)') }}</label>
+                            <input v-model="form.free_shipping_threshold" type="number" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('حد الحصول على شيكر مجاني (EGP)', 'Free Shaker Threshold (EGP)') }}</label>
+                            <input v-model="form.free_shaker_threshold" type="number" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('شريط إعلان أعلى المتجر (اختياري)', 'Top Announcement Bar (optional)') }}</label>
+                            <input v-model="form.announcement_bar" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                    </div>
+
+                    <button
+                        v-if="can('settings.manage')"
+                        type="submit"
+                        :disabled="savingSettings"
+                        class="h-11 px-6 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm flex items-center gap-2 cursor-pointer"
+                    >
+                        <Save class="w-4 h-4" />
+                        <span>{{ t('حفظ جميع الإعدادات', 'Save All Settings') }}</span>
+                    </button>
                 </div>
-                <div>
-                    <label class="block font-bold mb-1">{{ t('كلمة المرور الجديدة (8+ أحرف)', 'New Password (8+ chars)') }}</label>
-                    <input v-model="passForm.next" type="password" minlength="8" required class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+
+                <!-- Own Account Password -->
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit">
+                    <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <KeyRound class="w-5 h-5 text-[#1C61E7]" />
+                        <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
+                            {{ t('تغيير كلمة المرور', 'Change Password') }}
+                        </h3>
+                    </div>
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('كلمة المرور الحالية', 'Current Password') }}</label>
+                            <input v-model="passForm.current" type="password" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('كلمة المرور الجديدة (8+ أحرف)', 'New Password (8+ chars)') }}</label>
+                            <input v-model="passForm.next" type="password" minlength="8" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        :disabled="savingPass || !passForm.current || passForm.next.length < 8"
+                        @click="submitPassword"
+                        class="w-full h-10 rounded-xl bg-[#0D0F13] hover:bg-[#1C61E7] disabled:opacity-50 text-white font-bold text-xs cursor-pointer transition-colors"
+                    >
+                        {{ t('تحديث كلمة المرور', 'Update Password') }}
+                    </button>
                 </div>
             </div>
-            <button
-                type="submit"
-                :disabled="savingPass"
-                class="w-full h-10 rounded-xl bg-[#0D0F13] hover:bg-[#1C61E7] text-white font-bold text-xs cursor-pointer transition-colors"
-            >
-                {{ t('تحديث كلمة المرور', 'Update Password') }}
-            </button>
         </form>
     </div>
 </template>

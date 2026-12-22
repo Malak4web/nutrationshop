@@ -10,6 +10,9 @@ import {
     Save,
     Trash2,
     ChevronRight,
+    Receipt,
+    CheckCircle2,
+    XCircle,
 } from 'lucide-vue-next';
 import { useAdminStore } from '../../admin/useAdminStore';
 
@@ -92,6 +95,14 @@ const saveSheet = async () => {
               admin_notes: editNotes.value || null,
           })
         : await updateOrderStatus(activeOrder.value, editStatus.value, editTracking.value || null);
+    saving.value = false;
+    if (res) activeOrder.value = res;
+};
+
+const verifyPayment = async (paymentStatus) => {
+    if (!activeOrder.value) return;
+    saving.value = true;
+    const res = await updateOrderDetails(activeOrder.value.id, { payment_status: paymentStatus });
     saving.value = false;
     if (res) activeOrder.value = res;
 };
@@ -239,6 +250,44 @@ const removeOrder = async () => {
                     </div>
                 </div>
 
+                <!-- Payment Proof in Mobile Sheet -->
+                <div
+                    v-if="activeOrder.payment_proof_image || ['instapay', 'vodafone_cash'].includes(activeOrder.payment_method)"
+                    class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 space-y-2.5 text-xs"
+                >
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-purple-900 flex items-center gap-1">
+                            <Receipt class="w-4 h-4" />
+                            <span>{{ String(activeOrder.payment_method).toUpperCase() }}</span>
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full bg-white text-[10px] font-extrabold uppercase text-purple-800">
+                            {{ activeOrder.payment_status || 'pending' }}
+                        </span>
+                    </div>
+                    <div v-if="activeOrder.payment_reference" class="text-[11px] text-slate-700 font-bold" dir="ltr">
+                        Ref: {{ activeOrder.payment_reference }}
+                    </div>
+                    <a
+                        v-if="activeOrder.payment_proof_image"
+                        :href="activeOrder.payment_proof_image"
+                        target="_blank"
+                        rel="noopener"
+                        class="block rounded-xl bg-white p-1.5 border border-purple-200"
+                    >
+                        <img :src="activeOrder.payment_proof_image" alt="Receipt" class="w-full max-h-48 object-contain rounded-lg" />
+                    </a>
+                    <div v-if="can('orders.manage')" class="grid grid-cols-2 gap-2">
+                        <button type="button" @click="verifyPayment('verified')" class="h-9 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-1">
+                            <CheckCircle2 class="w-3.5 h-3.5" />
+                            <span>{{ t('اعتماد', 'Verify') }}</span>
+                        </button>
+                        <button type="button" @click="verifyPayment('rejected')" class="h-9 rounded-xl bg-rose-600 text-white font-bold flex items-center justify-center gap-1">
+                            <XCircle class="w-3.5 h-3.5" />
+                            <span>{{ t('رفض', 'Reject') }}</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Items -->
                 <div class="space-y-1.5">
                     <div class="text-[11px] font-extrabold text-slate-500 uppercase">{{ t('المنتجات', 'Items') }}</div>
@@ -247,6 +296,11 @@ const removeOrder = async () => {
                             <img :src="it.product_image || '/images/brand/logo.png'" class="w-10 h-10 rounded-lg bg-white border border-slate-100 object-contain p-0.5 shrink-0" />
                             <div class="min-w-0">
                                 <div class="font-bold text-[#0D0F13] truncate">{{ it.product_name }}</div>
+                                <div v-if="it.selected_options?.length" class="flex flex-wrap gap-1 mt-0.5">
+                                    <span v-for="(opt, oi) in it.selected_options" :key="oi" class="px-1.5 py-0.2 rounded bg-[#E1EBFF] text-[#1C61E7] text-[9px] font-bold">
+                                        {{ opt.name }}: {{ opt.value }}
+                                    </span>
+                                </div>
                                 <div class="text-[10px] text-slate-400">{{ it.quantity }} × {{ formatPrice(it.unit_price) }}</div>
                             </div>
                         </div>

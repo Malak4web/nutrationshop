@@ -73,10 +73,10 @@ const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare } = useS
                 <button
                     type="button"
                     @click.prevent="state.activeProduct = product"
-                    class="hidden sm:flex w-8 h-8 rounded-lg bg-white/95 border border-slate-200 text-slate-500 hover:text-[#0D0F13] items-center justify-center cursor-pointer transition-colors"
+                    class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/95 border border-slate-200 text-slate-500 hover:text-[#0D0F13] flex items-center justify-center cursor-pointer transition-colors"
                     :title="t('quickView')"
                 >
-                    <Eye class="w-4 h-4" />
+                    <Eye class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
             </div>
 
@@ -170,11 +170,11 @@ const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare } = useS
 
                 <button
                     type="button"
-                    @click="addToCart(product, 1, true)"
+                    @click="product.options?.length ? (state.activeProduct = product) : addToCart(product, 1, true)"
                     class="w-full h-9 sm:h-10 rounded-xl bg-[#0D0F13] hover:bg-[#FE831C] text-white hover:text-[#0D0F13] font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all active:scale-[0.97]"
                 >
                     <ShoppingBag class="w-3.5 h-3.5" />
-                    <span>{{ t('addToCart') }}</span>
+                    <span>{{ product.options?.length ? (state.lang === 'ar' ? 'اختر المواصفات' : 'Select Options') : t('addToCart') }}</span>
                 </button>
             </div>
         </div>

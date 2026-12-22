@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next';
 import { useStore } from '../../store/useStore';
 import MobileProductTile from '../components/MobileProductTile.vue';
+import ProductOptionsSelector from '../../components/ProductOptionsSelector.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -29,7 +30,13 @@ const product = ref(null);
 const related = ref([]);
 const activeImgIdx = ref(0);
 const qty = ref(1);
+const selectedOptions = ref([]);
+const priceDelta = ref(0);
 const openAccordion = ref('desc');
+
+const effectiveUnitPrice = computed(() =>
+    product.value ? Math.max(1, Number(product.value.price) + Number(priceDelta.value || 0)) : 0
+);
 
 const loadProduct = async (slug) => {
     loading.value = true;
@@ -211,7 +218,7 @@ onMounted(() => loadProduct(route.params.slug));
             <div class="flex items-baseline justify-between gap-2 p-3.5 rounded-2xl bg-[#F6F7F9]">
                 <div class="flex items-baseline gap-2.5">
                     <span class="font-display font-extrabold text-3xl text-[#FE831C] tabular-nums">
-                        {{ formatPrice(product.price) }}
+                        {{ formatPrice(effectiveUnitPrice) }}
                     </span>
                     <span v-if="product.sale_price" class="text-sm text-slate-400 line-through tabular-nums">
                         {{ formatPrice(product.regular_price) }}
@@ -220,6 +227,15 @@ onMounted(() => loadProduct(route.params.slug));
                 <span v-if="product.savings_amount > 0" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-extrabold tabular-nums">
                     {{ t('save') }} {{ formatPrice(product.savings_amount) }}
                 </span>
+            </div>
+
+            <!-- Dynamic Product Options on Mobile PDP -->
+            <div v-if="product.options?.length" class="p-3.5 rounded-2xl bg-[#F8F9FB] border border-slate-200/80">
+                <ProductOptionsSelector
+                    :options="product.options"
+                    @update:selected="selectedOptions = $event"
+                    @update:price-delta="priceDelta = $event"
+                />
             </div>
 
             <!-- 3 Compact Specs -->
@@ -313,11 +329,11 @@ onMounted(() => loadProduct(route.params.slug));
             <!-- Primary Orange Add Button -->
             <button
                 type="button"
-                @click="addToCart(product, qty, true)"
+                @click="addToCart(product, qty, true, selectedOptions)"
                 class="flex-1 h-11 rounded-2xl bg-[#FE831C] text-[#0D0F13] font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] shadow-[0_6px_18px_rgba(254,131,28,0.4)]"
             >
                 <ShoppingBag class="w-4 h-4" />
-                <span>{{ t('addToCart') }} · {{ formatPrice(product.price * qty) }}</span>
+                <span>{{ t('addToCart') }} · {{ formatPrice(effectiveUnitPrice * qty) }}</span>
             </button>
 
             <!-- WhatsApp Direct Circle -->

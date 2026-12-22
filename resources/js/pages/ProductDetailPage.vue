@@ -19,6 +19,7 @@ import {
 import { useStore } from '../store/useStore';
 import ProductCard from '../components/ProductCard.vue';
 import FaqAccordion from '../components/FaqAccordion.vue';
+import ProductOptionsSelector from '../components/ProductOptionsSelector.vue';
 
 const route = useRoute();
 const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl, notify } = useStore();
@@ -31,7 +32,13 @@ const reviews = ref([]);
 const related = ref([]);
 const activeImg = ref('');
 const qty = ref(1);
+const selectedOptions = ref([]);
+const priceDelta = ref(0);
 const activeTab = ref('overview'); // 'overview' | 'usage' | 'shipping'
+
+const effectiveUnitPrice = computed(() =>
+    product.value ? Math.max(1, Number(product.value.price) + Number(priceDelta.value || 0)) : 0
+);
 
 const reviewForm = ref({
     author_name: '',
@@ -226,7 +233,7 @@ onMounted(() => loadProduct(route.params.slug));
                         <div class="p-4 rounded-2xl bg-[#F6F7F9] border border-slate-200/80 flex flex-wrap items-baseline justify-between gap-3">
                             <div class="flex items-baseline gap-3">
                                 <span class="font-display font-extrabold text-4xl text-[#FE831C] tabular-nums">
-                                    {{ formatPrice(product.price) }}
+                                    {{ formatPrice(effectiveUnitPrice) }}
                                 </span>
                                 <span
                                     v-if="product.sale_price"
@@ -241,6 +248,15 @@ onMounted(() => loadProduct(route.params.slug));
                             >
                                 {{ t('save') }} {{ formatPrice(product.savings_amount) }}
                             </span>
+                        </div>
+
+                        <!-- Dynamic Product Attributes Selector -->
+                        <div v-if="product.options?.length" class="p-4 rounded-2xl bg-[#F8F9FB] border border-slate-200/80">
+                            <ProductOptionsSelector
+                                :options="product.options"
+                                @update:selected="selectedOptions = $event"
+                                @update:price-delta="priceDelta = $event"
+                            />
                         </div>
 
                         <!-- Key Specs Pills -->
@@ -296,11 +312,11 @@ onMounted(() => loadProduct(route.params.slug));
 
                                 <button
                                     type="button"
-                                    @click="addToCart(product, qty, true)"
+                                    @click="addToCart(product, qty, true, selectedOptions)"
                                     class="flex-1 h-13 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(254,131,28,0.35)] cursor-pointer transition-all active:scale-[0.98]"
                                 >
                                     <ShoppingBag class="w-5 h-5" />
-                                    <span>{{ t('addToCart') }} · {{ formatPrice(product.price * qty) }}</span>
+                                    <span>{{ t('addToCart') }} · {{ formatPrice(effectiveUnitPrice * qty) }}</span>
                                 </button>
                             </div>
 

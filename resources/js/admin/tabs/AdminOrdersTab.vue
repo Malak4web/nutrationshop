@@ -13,6 +13,9 @@ import {
     Save,
     MapPin,
     Gift,
+    Receipt,
+    CheckCircle2,
+    XCircle,
 } from 'lucide-vue-next';
 import { useAdminStore } from '../useAdminStore';
 
@@ -90,6 +93,14 @@ const saveOrderDetail = async () => {
     if (updated) {
         selectedOrder.value = updated;
     }
+};
+
+const setPaymentStatus = async (paymentStatus) => {
+    if (!selectedOrder.value) return;
+    saving.value = true;
+    const updated = await updateOrderDetails(selectedOrder.value.id, { payment_status: paymentStatus });
+    saving.value = false;
+    if (updated) selectedOrder.value = updated;
 };
 
 const handleDelete = async (order) => {
@@ -239,7 +250,22 @@ const exportOrdersCsv = () => {
                         </td>
                         <td class="p-3.5">
                             <div class="font-extrabold text-[#FE831C] tabular-nums">{{ formatPrice(order.total) }}</div>
-                            <div class="text-[10px] text-slate-400 uppercase">{{ order.payment_method }}</div>
+                            <div class="flex items-center gap-1 mt-0.5">
+                                <span class="text-[10px] text-slate-500 uppercase font-bold">{{ order.payment_method }}</span>
+                                <span
+                                    v-if="order.payment_proof_image"
+                                    class="px-1.5 py-0.2 rounded text-[9px] font-extrabold"
+                                    :class="
+                                        order.payment_status === 'verified'
+                                            ? 'bg-emerald-100 text-emerald-700'
+                                            : order.payment_status === 'rejected'
+                                                ? 'bg-rose-100 text-rose-700'
+                                                : 'bg-purple-100 text-purple-700'
+                                    "
+                                >
+                                    {{ order.payment_status === 'verified' ? t('مؤكد', 'Paid') : order.payment_status === 'rejected' ? t('مرفوض', 'Rejected') : t('إيصال', 'Proof') }}
+                                </span>
+                            </div>
                         </td>
                         <td class="p-3.5">
                             <select
@@ -362,6 +388,71 @@ const exportOrdersCsv = () => {
                     </div>
                 </div>
 
+                <!-- Payment Proof & Transfer Verification Card -->
+                <div
+                    v-if="selectedOrder.payment_proof_image || ['instapay', 'vodafone_cash'].includes(selectedOrder.payment_method)"
+                    class="rounded-2xl border border-purple-200 bg-purple-50/50 p-4 space-y-3 text-xs"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-extrabold text-purple-900 flex items-center gap-1.5">
+                            <Receipt class="w-4 h-4" />
+                            <span>{{ t('إيصال التحويل الإلكتروني', 'Online Transfer Payment Proof') }} ({{ String(selectedOrder.payment_method).toUpperCase() }})</span>
+                        </div>
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                            :class="
+                                selectedOrder.payment_status === 'verified'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : selectedOrder.payment_status === 'rejected'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-amber-100 text-amber-800'
+                            "
+                        >
+                            {{ selectedOrder.payment_status || 'pending' }}
+                        </span>
+                    </div>
+
+                    <div v-if="selectedOrder.payment_reference" class="text-slate-700">
+                        <strong>{{ t('رقم المحفظة / المرجع:', 'Sender / Reference:') }}</strong>
+                        <span dir="ltr" class="ms-1 font-bold">{{ selectedOrder.payment_reference }}</span>
+                    </div>
+
+                    <a
+                        v-if="selectedOrder.payment_proof_image"
+                        :href="selectedOrder.payment_proof_image"
+                        target="_blank"
+                        rel="noopener"
+                        class="block rounded-xl overflow-hidden border border-purple-200 bg-white p-2 max-w-xs hover:border-[#FE831C] transition-colors"
+                    >
+                        <img :src="selectedOrder.payment_proof_image" alt="Payment Proof" class="w-full max-h-60 object-contain rounded-lg" />
+                        <div class="text-center text-[10px] font-bold text-[#1C61E7] mt-1.5">
+                            {{ t('اضغط لفتح الإيصال بالحجم الكامل ↗', 'Click to view full receipt ↗') }}
+                        </div>
+                    </a>
+                    <div v-else class="text-[11px] text-amber-700 font-bold">
+                        {{ t('لم يقم العميل برفع صورة إيصال بعد.', 'No transfer receipt uploaded yet.') }}
+                    </div>
+
+                    <div v-if="can('orders.manage')" class="flex flex-wrap gap-2 pt-1">
+                        <button
+                            type="button"
+                            @click="setPaymentStatus('verified')"
+                            class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                            <CheckCircle2 class="w-3.5 h-3.5" />
+                            <span>{{ t('اعتماد التحويل', 'Verify Payment') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="setPaymentStatus('rejected')"
+                            class="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                            <XCircle class="w-3.5 h-3.5" />
+                            <span>{{ t('رفض الإيصال', 'Reject Proof') }}</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Items -->
                 <div class="space-y-2">
                     <div class="text-xs font-extrabold uppercase text-slate-500">{{ t('المنتجات المطلوبة', 'Order Items') }}</div>
@@ -371,6 +462,16 @@ const exportOrdersCsv = () => {
                                 <img :src="item.product_image || '/images/brand/logo.png'" class="w-10 h-10 rounded-lg border border-slate-100 object-contain p-0.5 shrink-0" />
                                 <div class="min-w-0">
                                     <div class="font-bold text-[#0D0F13] truncate">{{ item.product_name }}</div>
+                                    <div v-if="item.selected_options?.length" class="flex flex-wrap gap-1 mt-0.5">
+                                        <span
+                                            v-for="(opt, oi) in item.selected_options"
+                                            :key="oi"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#E1EBFF] text-[#1C61E7] text-[10px] font-bold"
+                                        >
+                                            <span v-if="opt.color" class="w-2.5 h-2.5 rounded-full border border-black/20" :style="{ backgroundColor: opt.color }" />
+                                            <span>{{ opt.name }}: {{ opt.value }}</span>
+                                        </span>
+                                    </div>
                                     <div class="text-slate-400 tabular-nums">{{ item.quantity }} × {{ formatPrice(item.unit_price) }}</div>
                                 </div>
                             </div>

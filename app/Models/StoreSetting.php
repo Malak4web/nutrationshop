@@ -31,6 +31,20 @@ class StoreSetting extends Model
             'flat_shipping_fee' => '75',
             'shipping_badge' => 'All Egypt Fast Shipping',
             'announcement_bar' => '',
+            'instapay_enabled' => '1',
+            'instapay_handle' => '',
+            'instapay_name' => '',
+            'vodafone_cash_enabled' => '1',
+            'vodafone_cash_number' => '',
+            'vodafone_cash_name' => '',
+            'payment_instructions_ar' => 'بعد التحويل، ارفع صورة إيصال التحويل أو اسكرين شوت وسيتم تأكيد طلبك فوراً.',
+            'payment_instructions_en' => 'After transferring, upload your transfer screenshot/receipt and our team will verify your order immediately.',
+            'admin_whatsapp_notify_enabled' => '1',
+            'admin_whatsapp_notify_number' => '201228288658',
+            'admin_whatsapp_provider' => 'none',
+            'admin_whatsapp_api_key' => '',
+            'admin_whatsapp_instance_id' => '',
+            'admin_whatsapp_webhook_url' => '',
         ];
     }
 

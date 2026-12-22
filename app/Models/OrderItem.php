@@ -12,12 +12,14 @@ class OrderItem extends Model
         'product_id',
         'product_name',
         'product_image',
+        'selected_options',
         'unit_price',
         'quantity',
         'line_total',
     ];
 
     protected $casts = [
+        'selected_options' => 'array',
         'unit_price' => 'float',
         'line_total' => 'float',
     ];

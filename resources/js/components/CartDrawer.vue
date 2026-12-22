@@ -13,6 +13,11 @@ import {
     CheckCircle2,
     MessageCircle,
     Loader2,
+    Copy,
+    Upload,
+    ClipboardPaste,
+    Receipt,
+    Wallet,
 } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 import { egyptGovernorates } from '../i18n';
@@ -40,6 +45,10 @@ const step = ref('cart'); // 'cart' | 'checkout' | 'success'
 const promoInput = ref('');
 const submitting = ref(false);
 const confirmedOrder = ref(null);
+const confirmedAdminWaUrl = ref('');
+const confirmedWaAutoSent = ref(false);
+const proofUploading = ref(false);
+const proofFileInput = ref(null);
 
 const form = ref({
     customer_name: '',
@@ -50,6 +59,8 @@ const form = ref({
     address: '',
     notes: '',
     payment_method: 'cod',
+    payment_proof_image: '',
+    payment_reference: '',
 });
 
 const ar = computed(() => state.lang === 'ar');
@@ -71,12 +82,96 @@ const upsells = computed(() => {
         .slice(0, 3);
 });
 
-const paymentMethods = computed(() => [
-    { id: 'cod', label: ar.value ? 'الدفع عند الاستلام' : 'Cash on Delivery' },
-    { id: 'instapay', label: ar.value ? 'إنستا باي (InstaPay)' : 'InstaPay Egypt' },
-    { id: 'vodafone_cash', label: ar.value ? 'فودافون كاش' : 'Vodafone Cash' },
-    { id: 'whatsapp', label: ar.value ? 'تأكيد عبر واتساب' : 'Confirm via WhatsApp' },
-]);
+const paymentMethods = computed(() => {
+    const list = [
+        { id: 'cod', label: ar.value ? 'الدفع عند الاستلام' : 'Cash on Delivery' },
+    ];
+    if (state.store.instapay_enabled !== false) {
+        list.push({ id: 'instapay', label: ar.value ? 'إنستا باي (InstaPay)' : 'InstaPay Egypt' });
+    }
+    if (state.store.vodafone_cash_enabled !== false) {
+        list.push({ id: 'vodafone_cash', label: ar.value ? 'فودافون كاش' : 'Vodafone Cash' });
+    }
+    list.push({ id: 'whatsapp', label: ar.value ? 'تأكيد عبر واتساب' : 'Confirm via WhatsApp' });
+    return list;
+});
+
+const isTransferPayment = computed(() =>
+    ['instapay', 'vodafone_cash'].includes(form.value.payment_method)
+);
+
+const copyTransferText = (val) => {
+    if (!val) return;
+    navigator.clipboard?.writeText(String(val));
+    notify(ar.value ? `تم نسخ ${val}` : `Copied ${val}`);
+};
+
+const uploadProofFile = async (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    proofUploading.value = true;
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/orders/payment-proof', {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok || !data.url) {
+            notify(data.message || (ar.value ? 'تعذر رفع صورة الإيصال.' : 'Could not upload receipt.'), 'error');
+            return;
+        }
+        form.value.payment_proof_image = data.url;
+        notify(ar.value ? 'تم رفع صورة إيصال التحويل بنجاح!' : 'Transfer receipt uploaded!');
+    } catch {
+        notify(ar.value ? 'خطأ أثناء رفع الإيصال.' : 'Error uploading receipt.', 'error');
+    } finally {
+        proofUploading.value = false;
+    }
+};
+
+const onProofFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) uploadProofFile(file);
+    e.target.value = '';
+};
+
+const onProofPaste = (e) => {
+    const items = e.clipboardData?.items || [];
+    for (const item of items) {
+        if (item.type?.startsWith('image/')) {
+            const blob = item.getAsFile();
+            if (blob) {
+                e.preventDefault();
+                uploadProofFile(blob);
+                break;
+            }
+        }
+    }
+};
+
+const pasteProofFromClipboard = async () => {
+    if (navigator.clipboard?.read) {
+        try {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+                const imgType = item.types.find((type) => type.startsWith('image/'));
+                if (imgType) {
+                    const blob = await item.getType(imgType);
+                    const file = new File([blob], `receipt-${Date.now()}.png`, { type: imgType });
+                    await uploadProofFile(file);
+                    return;
+                }
+            }
+            notify(ar.value ? 'انسخ صورة الإيصال أولاً ثم اضغط لصق.' : 'Copy your receipt image first, then tap Paste.', 'error');
+        } catch {
+            notify(ar.value ? 'اضغط Ctrl+V للصق صورة الإيصال مباشرة.' : 'Press Ctrl+V to paste your receipt screenshot.');
+        }
+    } else {
+        notify(ar.value ? 'اضغط Ctrl+V للصق صورة الإيصال.' : 'Press Ctrl+V to paste your receipt.');
+    }
+};
 
 const handleApplyPromo = async () => {
     const ok = await applyCouponCode(promoInput.value);
@@ -113,6 +208,7 @@ const submitOrder = async () => {
                 items: state.cart.map((i) => ({
                     product_id: i.product_id,
                     quantity: i.quantity,
+                    selected_options: i.selected_options || [],
                 })),
             }),
         });
@@ -122,6 +218,10 @@ const submitOrder = async () => {
             return;
         }
         confirmedOrder.value = data.order;
+        confirmedAdminWaUrl.value = data.admin_whatsapp_url || '';
+        confirmedWaAutoSent.value = Boolean(data.whatsapp_notified);
+        form.value.payment_proof_image = '';
+        form.value.payment_reference = '';
         clearCart();
         step.value = 'success';
     } catch {
@@ -214,7 +314,7 @@ const submitOrder = async () => {
                         <template v-else>
                             <div
                                 v-for="item in state.cart"
-                                :key="item.product_id"
+                                :key="item.cart_key || item.product_id"
                                 class="flex gap-3.5 p-3 rounded-2xl border border-slate-200 bg-white"
                             >
                                 <img
@@ -229,18 +329,28 @@ const submitOrder = async () => {
                                         </div>
                                         <button
                                             type="button"
-                                            @click="removeFromCart(item.product_id)"
+                                            @click="removeFromCart(item.cart_key || item.product_id)"
                                             class="text-slate-400 hover:text-rose-500 cursor-pointer shrink-0"
                                         >
                                             <Trash2 class="w-4 h-4" />
                                         </button>
                                     </div>
                                     <div class="text-[11px] text-[#5C6370] mt-0.5">{{ item.brand }}</div>
+                                    <div v-if="item.selected_options?.length" class="flex flex-wrap gap-1 mt-1">
+                                        <span
+                                            v-for="(opt, oi) in item.selected_options"
+                                            :key="oi"
+                                            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#E1EBFF] text-[#1C61E7] text-[10px] font-bold"
+                                        >
+                                            <span v-if="opt.color" class="w-2.5 h-2.5 rounded-full border border-black/20" :style="{ backgroundColor: opt.color }" />
+                                            <span>{{ ar && opt.name_ar ? opt.name_ar : opt.name }}: {{ ar && opt.value_ar ? opt.value_ar : opt.value }}</span>
+                                        </span>
+                                    </div>
                                     <div class="flex items-center justify-between mt-2.5">
                                         <div class="flex items-center rounded-lg border border-slate-200 bg-[#F6F7F9]">
                                             <button
                                                 type="button"
-                                                @click="updateQty(item.product_id, -1)"
+                                                @click="updateQty(item.cart_key || item.product_id, -1)"
                                                 class="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-[#0D0F13] cursor-pointer"
                                             >
                                                 <Minus class="w-3.5 h-3.5" />
@@ -248,7 +358,7 @@ const submitOrder = async () => {
                                             <span class="w-7 text-center text-xs font-extrabold tabular-nums">{{ item.quantity }}</span>
                                             <button
                                                 type="button"
-                                                @click="updateQty(item.product_id, 1)"
+                                                @click="updateQty(item.cart_key || item.product_id, 1)"
                                                 class="w-7 h-7 flex items-center justify-center text-slate-600 hover:text-[#0D0F13] cursor-pointer"
                                             >
                                                 <Plus class="w-3.5 h-3.5" />
@@ -435,6 +545,129 @@ const submitOrder = async () => {
                             </div>
                         </div>
 
+                        <!-- INSTAPAY / VODAFONE CASH TRANSFER & PROOF UPLOAD PANEL -->
+                        <div
+                            v-if="isTransferPayment"
+                            @paste="onProofPaste"
+                            class="rounded-2xl border-2 p-4 space-y-3 text-xs"
+                            :class="
+                                form.payment_method === 'instapay'
+                                    ? 'border-purple-200 bg-purple-50/60'
+                                    : 'border-rose-200 bg-rose-50/60'
+                            "
+                        >
+                            <div class="flex items-center justify-between">
+                                <div
+                                    class="font-extrabold text-sm flex items-center gap-1.5"
+                                    :class="form.payment_method === 'instapay' ? 'text-purple-900' : 'text-rose-900'"
+                                >
+                                    <Wallet class="w-4 h-4" />
+                                    <span>
+                                        {{ form.payment_method === 'instapay'
+                                            ? (ar ? 'التحويل عبر إنستا باي (InstaPay)' : 'Transfer via InstaPay')
+                                            : (ar ? 'التحويل عبر فودافون كاش' : 'Transfer via Vodafone Cash') }}
+                                    </span>
+                                </div>
+                                <span class="font-extrabold text-[#FE831C] tabular-nums">{{ formatPrice(cartTotal) }}</span>
+                            </div>
+
+                            <!-- Account Details + 1-Tap Copy -->
+                            <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold text-slate-400">
+                                        {{ form.payment_method === 'instapay'
+                                            ? (state.store.instapay_name || (ar ? 'حساب إنستا باي' : 'InstaPay Account'))
+                                            : (state.store.vodafone_cash_name || (ar ? 'محفظة فودافون كاش' : 'Vodafone Cash Wallet')) }}
+                                    </div>
+                                    <div dir="ltr" class="font-display font-extrabold text-base text-[#0D0F13] truncate tabular-nums">
+                                        {{
+                                            form.payment_method === 'instapay'
+                                                ? (state.store.instapay_handle || state.store.phone)
+                                                : (state.store.vodafone_cash_number || state.store.phone)
+                                        }}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="copyTransferText(form.payment_method === 'instapay' ? (state.store.instapay_handle || state.store.phone) : (state.store.vodafone_cash_number || state.store.phone))"
+                                    class="h-9 px-3 rounded-lg bg-[#0D0F13] hover:bg-[#FE831C] hover:text-[#0D0F13] text-white font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                                >
+                                    <Copy class="w-3.5 h-3.5" />
+                                    <span>{{ ar ? 'نسخ' : 'Copy' }}</span>
+                                </button>
+                            </div>
+
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                {{ ar
+                                    ? (state.store.payment_instructions_ar || 'بعد التحويل، ارفع صورة إيصال التحويل أو اسكرين شوت وسيتم تأكيد طلبك فوراً.')
+                                    : (state.store.payment_instructions_en || 'After transferring, upload your receipt screenshot below so our team confirms your order immediately.') }}
+                            </p>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                                    {{ ar ? 'الرقم المحوّل منه أو رقم العملية (اختياري)' : 'Sender Number / Transaction Ref (optional)' }}
+                                </label>
+                                <input
+                                    v-model="form.payment_reference"
+                                    type="text"
+                                    dir="ltr"
+                                    :placeholder="ar ? '010XXXXXXXX أو رقم المرجع' : '010XXXXXXXX or Ref #'"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs"
+                                />
+                            </div>
+
+                            <!-- Receipt Screenshot Uploader (File + Paste) -->
+                            <div class="space-y-2">
+                                <label class="block text-[11px] font-extrabold text-[#0D0F13] flex items-center gap-1">
+                                    <Receipt class="w-3.5 h-3.5 text-[#FE831C]" />
+                                    <span>{{ ar ? 'ارفع أو الصق صورة إيصال التحويل' : 'Upload or Paste Transfer Receipt' }}</span>
+                                </label>
+                                <input
+                                    ref="proofFileInput"
+                                    type="file"
+                                    accept="image/*"
+                                    class="hidden"
+                                    @change="onProofFileChange"
+                                />
+
+                                <div v-if="form.payment_proof_image" class="relative rounded-xl border border-emerald-300 bg-white p-2">
+                                    <img :src="form.payment_proof_image" alt="Transfer Receipt" class="w-full max-h-40 object-contain rounded-lg" />
+                                    <button
+                                        type="button"
+                                        @click="form.payment_proof_image = ''"
+                                        class="absolute top-2 end-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
+                                    >
+                                        <X class="w-3.5 h-3.5" />
+                                    </button>
+                                    <div class="text-center text-[10px] font-extrabold text-emerald-700 mt-1">
+                                        ✓ {{ ar ? 'تم إرفاق صورة الإيصال بنجاح' : 'Transfer receipt attached' }}
+                                    </div>
+                                </div>
+
+                                <div v-else class="flex gap-2">
+                                    <button
+                                        type="button"
+                                        :disabled="proofUploading"
+                                        @click="proofFileInput?.click()"
+                                        class="flex-1 h-10 rounded-xl bg-[#0D0F13] text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                                    >
+                                        <Loader2 v-if="proofUploading" class="w-4 h-4 animate-spin" />
+                                        <Upload v-else class="w-4 h-4 text-[#FE831C]" />
+                                        <span>{{ ar ? 'رفع صورة الإيصال' : 'Upload Screenshot' }}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        :disabled="proofUploading"
+                                        @click="pasteProofFromClipboard"
+                                        class="h-10 px-3 rounded-xl bg-[#FE831C] text-[#0D0F13] font-extrabold flex items-center gap-1 cursor-pointer"
+                                    >
+                                        <ClipboardPaste class="w-4 h-4" />
+                                        <span>{{ ar ? 'لصق' : 'Paste' }}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Compact Order Summary in Checkout -->
                         <div class="p-3.5 rounded-2xl bg-[#F6F7F9] space-y-1.5 text-xs">
                             <div class="flex justify-between text-slate-500">
@@ -500,16 +733,25 @@ const submitOrder = async () => {
                             <div v-if="confirmedOrder.free_shaker_included" class="pt-1 text-emerald-700 font-bold">
                                 {{ ar ? '+ شيكر Nutrition Shop برو هدية مجانية مع طلبك!' : '+ FREE Nutrition Shop Pro Shaker Included!' }}
                             </div>
+                            <div v-if="confirmedOrder.payment_proof_image" class="pt-2 border-t border-slate-200 space-y-1.5">
+                                <div class="text-purple-700 font-extrabold">
+                                    ✓ {{ ar ? 'تم استلام صورة إيصال التحويل وجارٍ المراجعة' : 'Transfer receipt received & under review' }}
+                                </div>
+                                <img :src="confirmedOrder.payment_proof_image" alt="Receipt" class="w-full max-h-32 object-contain rounded-lg bg-white p-1 border border-slate-200" />
+                            </div>
+                            <div v-if="confirmedWaAutoSent" class="pt-1 text-emerald-700 font-bold">
+                                ✓ {{ ar ? 'تم إرسال إشعار فوري للإدارة عبر واتساب' : 'Instant WhatsApp alert delivered to store team' }}
+                            </div>
                         </div>
 
                         <a
-                            :href="buildWhatsAppOrderUrl(`Hi Nutrition Shop! I just placed order ${confirmedOrder.order_number} for ${confirmedOrder.total} EGP (${confirmedOrder.city}, ${confirmedOrder.governorate}).`)"
+                            :href="confirmedAdminWaUrl || buildWhatsAppOrderUrl(`Hi Nutrition Shop! I just placed order ${confirmedOrder.order_number} for ${confirmedOrder.total} EGP (${confirmedOrder.city}, ${confirmedOrder.governorate}).`)"
                             target="_blank"
                             rel="noopener"
                             class="w-full h-11 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-sm flex items-center justify-center gap-2"
                         >
                             <MessageCircle class="w-4.5 h-4.5" />
-                            <span>{{ ar ? 'أرسل تأكيد الطلب على واتساب' : 'Send Confirmation on WhatsApp' }}</span>
+                            <span>{{ ar ? 'أرسل تأكيد الطلب على واتساب الإدارة' : 'Send Confirmation on WhatsApp' }}</span>
                         </a>
                     </div>
 

@@ -36,6 +36,7 @@ onMounted(() => {
     <!-- 2. COMPLETELY INDEPENDENT NATIVE MOBILE APP DESIGN (< 768px) -->
     <template v-else-if="isMobile">
         <MobileAppShell />
+        <ProductModal />
         <CartDrawer />
     </template>
 

@@ -22,6 +22,7 @@ Route::prefix('store')->group(function () {
     Route::post('/subscribe', [StoreController::class, 'subscribe']);
 });
 
+Route::post('/orders/payment-proof', [OrderController::class, 'uploadPaymentProof']);
 Route::post('/orders', [OrderController::class, 'store']);
 Route::get('/orders/{orderNumber}', [OrderController::class, 'show']);
 
@@ -64,6 +65,14 @@ Route::prefix('admin')->group(function () {
         Route::delete('/categories/{category}', [AdminController::class, 'destroyCategory'])
             ->middleware('admin.permission:categories.manage');
 
+        // Dynamic Product Attributes
+        Route::post('/attributes', [AdminController::class, 'storeAttribute'])
+            ->middleware('admin.permission:products.create|products.edit|categories.manage');
+        Route::patch('/attributes/{attribute}', [AdminController::class, 'updateAttribute'])
+            ->middleware('admin.permission:products.create|products.edit|categories.manage');
+        Route::delete('/attributes/{attribute}', [AdminController::class, 'destroyAttribute'])
+            ->middleware('admin.permission:products.delete|categories.manage');
+
         // Customers CRM & Import/Sync
         Route::post('/customers', [AdminCustomerController::class, 'store'])
             ->middleware('admin.permission:customers.manage');
@@ -102,6 +111,8 @@ Route::prefix('admin')->group(function () {
         Route::get('/settings', [AdminController::class, 'getSettings'])
             ->middleware('admin.permission:settings.view');
         Route::patch('/settings', [AdminController::class, 'updateSettings'])
+            ->middleware('admin.permission:settings.manage');
+        Route::post('/settings/test-whatsapp', [AdminController::class, 'testWhatsAppNotification'])
             ->middleware('admin.permission:settings.manage');
 
         // Roles, Permissions & Team Management

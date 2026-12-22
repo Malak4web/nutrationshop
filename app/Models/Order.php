@@ -21,6 +21,9 @@ class Order extends Model
         'notes',
         'admin_notes',
         'payment_method',
+        'payment_proof_image',
+        'payment_reference',
+        'payment_status',
         'status',
         'tracking_number',
         'subtotal',
@@ -29,6 +32,8 @@ class Order extends Model
         'total',
         'coupon_code',
         'free_shaker_included',
+        'whatsapp_notified',
+        'whatsapp_notify_log',
         'created_at',
         'updated_at',
     ];
@@ -39,6 +44,7 @@ class Order extends Model
         'shipping_fee' => 'float',
         'total' => 'float',
         'free_shaker_included' => 'boolean',
+        'whatsapp_notified' => 'boolean',
     ];
 
     public function customer(): BelongsTo

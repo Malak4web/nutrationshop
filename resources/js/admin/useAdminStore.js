@@ -22,6 +22,7 @@ const adminState = reactive({
     orders: [],
     customers: [],
     products: [],
+    attributes: [],
     categories: [],
     coupons: [],
     subscribers: [],
@@ -156,6 +157,7 @@ export function useAdminStore() {
             adminState.orders = data.orders || [];
             adminState.customers = data.customers || [];
             adminState.products = data.products || [];
+            adminState.attributes = data.attributes || [];
             adminState.categories = data.categories || [];
             adminState.coupons = data.coupons || [];
             adminState.subscribers = data.subscribers || [];
@@ -323,6 +325,70 @@ export function useAdminStore() {
         } catch (err) {
             notify(err.message, 'error');
             return false;
+        }
+    };
+
+    // Dynamic Product Attributes
+    const createAttribute = async (payload) => {
+        try {
+            const data = await apiFetch('/api/admin/attributes', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+            });
+            notify(t(`تم إضافة الخاصية "${data.attribute.name}"`, `Attribute "${data.attribute.name}" created`));
+            await loadOverview();
+            bootstrapStore();
+            return data.attribute;
+        } catch (err) {
+            notify(err.message, 'error');
+            return null;
+        }
+    };
+
+    const updateAttribute = async (attrId, payload) => {
+        try {
+            const data = await apiFetch(`/api/admin/attributes/${attrId}`, {
+                method: 'PATCH',
+                body: JSON.stringify(payload),
+            });
+            notify(t('تم تحديث الخاصية', 'Attribute updated'));
+            await loadOverview();
+            bootstrapStore();
+            return data.attribute;
+        } catch (err) {
+            notify(err.message, 'error');
+            return null;
+        }
+    };
+
+    const deleteAttribute = async (attr) => {
+        try {
+            await apiFetch(`/api/admin/attributes/${attr.id}`, { method: 'DELETE' });
+            notify(t(`تم حذف الخاصية "${attr.name}"`, `Deleted attribute "${attr.name}"`));
+            await loadOverview();
+            bootstrapStore();
+            return true;
+        } catch (err) {
+            notify(err.message, 'error');
+            return false;
+        }
+    };
+
+    const testWhatsAppAlert = async (phone = '') => {
+        try {
+            const data = await apiFetch('/api/admin/settings/test-whatsapp', {
+                method: 'POST',
+                body: JSON.stringify({ phone }),
+            });
+            if (data.sent) {
+                notify(t('تم إرسال رسالة الاختبار على الواتساب بنجاح!', 'Test WhatsApp notification sent!'));
+            } else {
+                notify(data.log || t('تم تجهيز رابط واتساب المباشر', 'Direct WhatsApp link ready'));
+            }
+            return data;
+        } catch (err) {
+            notify(err.message, 'error');
+            return null;
         }
     };
 
@@ -678,6 +744,10 @@ export function useAdminStore() {
         createCategory,
         updateCategory,
         deleteCategory,
+        createAttribute,
+        updateAttribute,
+        deleteAttribute,
+        testWhatsAppAlert,
         fetchCustomerDetail,
         createCustomer,
         updateCustomer,

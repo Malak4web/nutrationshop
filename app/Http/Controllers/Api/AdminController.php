@@ -14,11 +14,13 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductAttribute;
 use App\Models\ProductReview;
 use App\Models\StoreSetting;
 use App\Models\Subscriber;
 use App\Support\AdminBootstrapper;
 use App\Support\AdminPermissions;
+use App\Support\WhatsAppNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -259,6 +261,7 @@ class AdminController extends Controller
             'orders' => $canOrders ? Order::query()->with('items')->latest('created_at')->limit(250)->get() : [],
             'customers' => $canCustomers ? Customer::query()->orderByDesc('total_spent')->orderByDesc('orders_count')->get() : [],
             'products' => $canProducts ? Product::query()->with('category:id,name,name_ar,slug')->orderByDesc('is_active')->orderBy('stock')->get() : [],
+            'attributes' => ($canProducts || $canCategories) ? ProductAttribute::query()->orderBy('sort_order')->orderBy('id')->get() : [],
             'categories' => $canCategories ? Category::query()->withCount('products')->orderBy('sort_order')->get() : [],
             'coupons' => $canCoupons ? Coupon::query()->latest()->get() : [],
             'subscribers' => $canSubscribers ? Subscriber::query()->latest()->get() : [],
@@ -379,6 +382,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'status' => ['sometimes', 'in:pending,confirmed,shipped,delivered,cancelled'],
+            'payment_status' => ['sometimes', 'in:pending,under_review,verified,rejected'],
             'tracking_number' => ['nullable', 'string', 'max:100'],
             'admin_notes' => ['nullable', 'string', 'max:2000'],
             'governorate' => ['sometimes', 'string', 'max:80'],
@@ -392,7 +396,7 @@ class AdminController extends Controller
         $this->recordActivity(
             $request,
             'order.updated',
-            "Updated details/notes for order {$order->order_number}",
+            "Updated details/payment status for order {$order->order_number}",
             'order',
             $order->id,
         );
@@ -432,6 +436,7 @@ class AdminController extends Controller
             'gallery.*' => ['string', 'max:500'],
             'highlights' => ['nullable', 'array', 'max:10'],
             'highlights.*' => ['string', 'max:160'],
+            'options' => ['nullable', 'array', 'max:12'],
             'is_featured' => ['sometimes', 'boolean'],
             'is_bestseller' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
@@ -477,6 +482,7 @@ class AdminController extends Controller
             'primary_image' => $primary,
             'gallery' => $galleryFormatted,
             'highlights' => $highlights,
+            'options' => $this->sanitizeProductOptions($data['options'] ?? []),
             'servings' => $data['servings'] ?? null,
             'weight' => $data['weight'] ?? null,
             'goal_tag' => $data['goal_tag'] ?? null,
@@ -513,6 +519,7 @@ class AdminController extends Controller
             'gallery.*' => ['string', 'max:500'],
             'highlights' => ['nullable', 'array', 'max:10'],
             'highlights.*' => ['string', 'max:160'],
+            'options' => ['nullable', 'array', 'max:12'],
             'is_featured' => ['sometimes', 'boolean'],
             'is_bestseller' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
@@ -547,6 +554,10 @@ class AdminController extends Controller
 
         if (array_key_exists('highlights', $data)) {
             $data['highlights'] = array_values(array_filter(array_map('trim', $data['highlights'] ?? [])));
+        }
+
+        if (array_key_exists('options', $data)) {
+            $data['options'] = $this->sanitizeProductOptions($data['options'] ?? []);
         }
 
         $product->update($data);
@@ -766,6 +777,20 @@ class AdminController extends Controller
             'flat_shipping_fee' => ['sometimes', 'numeric', 'min:0'],
             'shipping_badge' => ['sometimes', 'string', 'max:120'],
             'announcement_bar' => ['nullable', 'string', 'max:250'],
+            'instapay_enabled' => ['sometimes', 'in:0,1'],
+            'instapay_handle' => ['nullable', 'string', 'max:150'],
+            'instapay_name' => ['nullable', 'string', 'max:150'],
+            'vodafone_cash_enabled' => ['sometimes', 'in:0,1'],
+            'vodafone_cash_number' => ['nullable', 'string', 'max:40'],
+            'vodafone_cash_name' => ['nullable', 'string', 'max:150'],
+            'payment_instructions_ar' => ['nullable', 'string', 'max:500'],
+            'payment_instructions_en' => ['nullable', 'string', 'max:500'],
+            'admin_whatsapp_notify_enabled' => ['sometimes', 'in:0,1'],
+            'admin_whatsapp_notify_number' => ['nullable', 'string', 'max:40'],
+            'admin_whatsapp_provider' => ['sometimes', 'in:none,callmebot,ultramsg,meta_cloud,webhook'],
+            'admin_whatsapp_api_key' => ['nullable', 'string', 'max:300'],
+            'admin_whatsapp_instance_id' => ['nullable', 'string', 'max:150'],
+            'admin_whatsapp_webhook_url' => ['nullable', 'string', 'max:500'],
         ]);
 
         foreach ($data as $key => $val) {
@@ -778,10 +803,165 @@ class AdminController extends Controller
             );
         }
 
-        $this->recordActivity($request, 'settings.updated', 'Updated store configuration settings', 'settings');
+        $this->recordActivity($request, 'settings.updated', 'Updated store, payment & WhatsApp settings', 'settings');
 
         return response()->json([
             'settings' => StoreSetting::allResolved(),
         ]);
+    }
+
+    public function storeAttribute(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'name_ar' => ['nullable', 'string', 'max:100'],
+            'type' => ['required', 'in:pills,swatch,select'],
+            'preset_values' => ['nullable', 'array', 'max:60'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['sometimes', 'boolean'],
+        ]);
+
+        $baseSlug = Str::slug($data['name']) ?: 'attr';
+        $slug = $baseSlug;
+        $i = 1;
+        while (ProductAttribute::query()->where('slug', $slug)->exists()) {
+            $slug = "{$baseSlug}-{$i}";
+            $i++;
+        }
+
+        $attr = ProductAttribute::query()->create([
+            'name' => trim($data['name']),
+            'name_ar' => ! empty($data['name_ar']) ? trim($data['name_ar']) : null,
+            'slug' => $slug,
+            'type' => $data['type'],
+            'preset_values' => $this->sanitizeAttributePresets($data['preset_values'] ?? []),
+            'sort_order' => $data['sort_order'] ?? ((int) ProductAttribute::query()->max('sort_order') + 1),
+            'is_active' => $data['is_active'] ?? true,
+        ]);
+
+        $this->recordActivity($request, 'attribute.created', "Created dynamic attribute \"{$attr->name}\"", 'attribute', $attr->id);
+
+        return response()->json(['attribute' => $attr], 201);
+    }
+
+    public function updateAttribute(Request $request, ProductAttribute $attribute): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:100'],
+            'name_ar' => ['nullable', 'string', 'max:100'],
+            'type' => ['sometimes', 'in:pills,swatch,select'],
+            'preset_values' => ['nullable', 'array', 'max:60'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['sometimes', 'boolean'],
+        ]);
+
+        if (array_key_exists('preset_values', $data)) {
+            $data['preset_values'] = $this->sanitizeAttributePresets($data['preset_values'] ?? []);
+        }
+
+        $attribute->update($data);
+        $this->recordActivity($request, 'attribute.updated', "Updated dynamic attribute \"{$attribute->name}\"", 'attribute', $attribute->id);
+
+        return response()->json(['attribute' => $attribute->fresh()]);
+    }
+
+    public function destroyAttribute(Request $request, ProductAttribute $attribute): JsonResponse
+    {
+        $name = $attribute->name;
+        $id = $attribute->id;
+        $attribute->delete();
+
+        $this->recordActivity($request, 'attribute.deleted', "Deleted dynamic attribute \"{$name}\"", 'attribute', $id);
+
+        return response()->json(['deleted' => true]);
+    }
+
+    public function testWhatsAppNotification(Request $request): JsonResponse
+    {
+        $settings = StoreSetting::allResolved();
+        $target = $request->string('phone')->trim()->toString() ?: ($settings['admin_whatsapp_notify_number'] ?? '');
+        $msg = "✅ اختبار إشعارات الطلبات - Nutrition Shop\nتم ربط رقم الواتساب بنجاح: {$target}\nالوقت: ".now()->format('Y-m-d H:i');
+
+        $result = WhatsAppNotifier::sendRawMessage($target, $msg, $settings);
+        $waUrl = WhatsAppNotifier::normalizePhone($target) !== ''
+            ? 'https://wa.me/'.WhatsAppNotifier::normalizePhone($target).'?text='.rawurlencode($msg)
+            : null;
+
+        return response()->json([
+            'sent' => $result['sent'],
+            'log' => $result['log'],
+            'wa_url' => $waUrl,
+        ]);
+    }
+
+    /**
+     * @param  array<int, mixed>  $presets
+     * @return list<array{label: string, label_ar: ?string, color: ?string}>
+     */
+    private function sanitizeAttributePresets(array $presets): array
+    {
+        $clean = [];
+        foreach ($presets as $p) {
+            if (is_string($p) && trim($p) !== '') {
+                $clean[] = ['label' => trim($p), 'label_ar' => null, 'color' => null];
+            } elseif (is_array($p) && ! empty(trim((string) ($p['label'] ?? '')))) {
+                $clean[] = [
+                    'label' => trim((string) $p['label']),
+                    'label_ar' => ! empty($p['label_ar']) ? trim((string) $p['label_ar']) : null,
+                    'color' => ! empty($p['color']) ? trim((string) $p['color']) : null,
+                ];
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param  array<int, mixed>  $options
+     * @return list<array<string, mixed>>
+     */
+    private function sanitizeProductOptions(array $options): array
+    {
+        $clean = [];
+        foreach ($options as $group) {
+            if (! is_array($group)) {
+                continue;
+            }
+            $name = trim((string) ($group['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $values = [];
+            foreach ($group['values'] ?? [] as $val) {
+                if (! is_array($val)) {
+                    continue;
+                }
+                $label = trim((string) ($val['label'] ?? ''));
+                if ($label === '') {
+                    continue;
+                }
+                $values[] = [
+                    'label' => $label,
+                    'label_ar' => ! empty($val['label_ar']) ? trim((string) $val['label_ar']) : null,
+                    'color' => ! empty($val['color']) ? trim((string) $val['color']) : null,
+                    'price_delta' => (float) ($val['price_delta'] ?? 0),
+                    'stock' => isset($val['stock']) && $val['stock'] !== '' ? max(0, (int) $val['stock']) : null,
+                    'image' => ! empty($val['image']) ? trim((string) $val['image']) : null,
+                ];
+            }
+            if (empty($values)) {
+                continue;
+            }
+            $clean[] = [
+                'attribute_id' => ! empty($group['attribute_id']) ? (int) $group['attribute_id'] : null,
+                'name' => $name,
+                'name_ar' => ! empty($group['name_ar']) ? trim((string) $group['name_ar']) : null,
+                'type' => in_array($group['type'] ?? 'pills', ['pills', 'swatch', 'select'], true) ? $group['type'] : 'pills',
+                'required' => (bool) ($group['required'] ?? true),
+                'values' => $values,
+            ];
+        }
+
+        return $clean;
     }
 }

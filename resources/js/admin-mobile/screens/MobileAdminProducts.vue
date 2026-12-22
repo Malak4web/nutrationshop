@@ -13,6 +13,7 @@ import {
 } from 'lucide-vue-next';
 import { useAdminStore } from '../../admin/useAdminStore';
 import ImageUploader from '../../admin/components/ImageUploader.vue';
+import ProductOptionsEditor from '../../admin/components/ProductOptionsEditor.vue';
 
 const { adminState, formatPrice, t, can, createProduct, updateProduct, deleteProduct } = useAdminStore();
 
@@ -34,6 +35,7 @@ const defaultForm = () => ({
     short_description: '',
     primary_image: '',
     gallery: [],
+    options: [],
     is_featured: false,
     is_bestseller: false,
     is_active: true,
@@ -74,6 +76,7 @@ const openEdit = (p) => {
         short_description: p.short_description || '',
         primary_image: p.display_image || p.primary_image || '',
         gallery: gallery.length ? gallery : (p.display_image ? [p.display_image] : []),
+        options: Array.isArray(p.options) ? JSON.parse(JSON.stringify(p.options)) : [],
         is_featured: Boolean(p.is_featured),
         is_bestseller: Boolean(p.is_bestseller),
         is_active: Boolean(p.is_active),
@@ -102,6 +105,7 @@ const submitForm = async () => {
         description: form.value.short_description,
         primary_image: form.value.primary_image || form.value.gallery[0] || '/images/brand/logo.png',
         gallery: form.value.gallery,
+        options: form.value.options,
         is_featured: Boolean(form.value.is_featured),
         is_bestseller: Boolean(form.value.is_bestseller),
         is_active: Boolean(form.value.is_active),
@@ -305,6 +309,8 @@ defineExpose({ openCreate });
                         <label class="block font-bold mb-1">{{ t('الوصف', 'Description') }}</label>
                         <textarea v-model="form.short_description" rows="2" class="w-full p-3 rounded-xl border border-slate-200" />
                     </div>
+                    <ProductOptionsEditor v-model="form.options" />
+
                     <div class="flex flex-wrap gap-4 pt-1">
                         <label class="flex items-center gap-2 font-bold">
                             <input v-model="form.is_active" type="checkbox" class="w-4 h-4 accent-[#FE831C]" />

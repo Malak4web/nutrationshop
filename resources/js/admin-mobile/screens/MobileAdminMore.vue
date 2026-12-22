@@ -5,6 +5,7 @@ import {
     ShieldCheck,
     UserCog,
     LayoutGrid,
+    Sliders,
     Tag,
     Star,
     Users,
@@ -33,6 +34,7 @@ const sections = computed(() => {
         {
             title: t('إدارة المتجر والتسويق', 'Catalog & Marketing'),
             items: [
+                { id: 'attributes', label: t('خصائص المنتجات (داينمك)', 'Dynamic Attributes'), icon: Sliders, color: 'bg-orange-100 text-[#FE831C]', count: adminState.attributes.length, perm: ['products.view', 'categories.view'] },
                 { id: 'categories', label: t('التصنيفات', 'Categories'), icon: LayoutGrid, color: 'bg-emerald-100 text-emerald-700', count: adminState.categories.length, perm: ['categories.view', 'products.view'] },
                 { id: 'coupons', label: t('أكواد الخصم', 'Promo Codes'), icon: Tag, color: 'bg-amber-100 text-amber-700', count: adminState.coupons.length, perm: ['coupons.view'] },
                 { id: 'reviews', label: t('تقييمات المنتجات', 'Product Reviews'), icon: Star, color: 'bg-purple-100 text-purple-700', count: adminState.reviews.length, perm: ['reviews.view'] },

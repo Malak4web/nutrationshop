@@ -7,6 +7,7 @@ import {
     UserCheck,
     Package,
     LayoutGrid,
+    Sliders,
     Tag,
     Star,
     Users,
@@ -25,6 +26,7 @@ import AdminOverviewTab from './tabs/AdminOverviewTab.vue';
 import AdminOrdersTab from './tabs/AdminOrdersTab.vue';
 import AdminProductsTab from './tabs/AdminProductsTab.vue';
 import AdminCategoriesTab from './tabs/AdminCategoriesTab.vue';
+import AdminAttributesTab from './tabs/AdminAttributesTab.vue';
 import AdminCustomersTab from './tabs/AdminCustomersTab.vue';
 import AdminCouponsTab from './tabs/AdminCouponsTab.vue';
 import AdminReviewsTab from './tabs/AdminReviewsTab.vue';
@@ -58,6 +60,7 @@ const navGroups = computed(() => {
             title: t('الكتالوج والمخزون', 'Catalog'),
             items: [
                 { id: 'products', label: t('المنتجات', 'Products'), icon: Package, badge: adminState.products.length, perm: ['products.view'] },
+                { id: 'attributes', label: t('خصائص المنتجات', 'Attributes'), icon: Sliders, badge: adminState.attributes.length, perm: ['products.view', 'categories.view'] },
                 { id: 'categories', label: t('التصنيفات', 'Categories'), icon: LayoutGrid, badge: adminState.categories.length, perm: ['categories.view', 'products.view'] },
             ],
         },
@@ -226,6 +229,7 @@ const quickAddProduct = () => {
                 <AdminOverviewTab v-if="adminState.activeSection === 'overview'" @navigate="adminState.activeSection = $event" />
                 <AdminOrdersTab v-else-if="adminState.activeSection === 'orders'" />
                 <AdminProductsTab v-else-if="adminState.activeSection === 'products'" ref="productsTabRef" />
+                <AdminAttributesTab v-else-if="adminState.activeSection === 'attributes'" />
                 <AdminCategoriesTab v-else-if="adminState.activeSection === 'categories'" />
                 <AdminCustomersTab v-else-if="adminState.activeSection === 'customers'" />
                 <AdminCouponsTab v-else-if="adminState.activeSection === 'coupons'" />

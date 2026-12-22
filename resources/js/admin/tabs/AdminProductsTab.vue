@@ -14,6 +14,7 @@ import {
 } from 'lucide-vue-next';
 import { useAdminStore } from '../useAdminStore';
 import ImageUploader from '../components/ImageUploader.vue';
+import ProductOptionsEditor from '../components/ProductOptionsEditor.vue';
 
 const {
     adminState,
@@ -47,6 +48,7 @@ const defaultForm = () => ({
     description: '',
     primary_image: '',
     gallery: [],
+    options: [],
     highlightsText: '100% Authentic Sealed\nFast Egypt Shipping',
     is_featured: false,
     is_bestseller: false,
@@ -104,6 +106,7 @@ const openEdit = (prod) => {
         description: prod.description || '',
         primary_image: prod.display_image || prod.primary_image || '',
         gallery: galleryUrls.length ? galleryUrls : (prod.display_image ? [prod.display_image] : []),
+        options: Array.isArray(prod.options) ? JSON.parse(JSON.stringify(prod.options)) : [],
         highlightsText: Array.isArray(prod.highlights) ? prod.highlights.join('\n') : '',
         is_featured: Boolean(prod.is_featured),
         is_bestseller: Boolean(prod.is_bestseller),
@@ -143,6 +146,7 @@ const submitForm = async () => {
         description: form.value.description || form.value.short_description,
         primary_image: form.value.primary_image || form.value.gallery[0] || '/images/brand/logo.png',
         gallery: form.value.gallery,
+        options: form.value.options,
         highlights,
         is_featured: Boolean(form.value.is_featured),
         is_bestseller: Boolean(form.value.is_bestseller),
@@ -401,6 +405,9 @@ defineExpose({ openCreate });
                         <textarea v-model="form.highlightsText" rows="2" class="w-full p-3 rounded-xl border border-slate-200 text-xs" />
                     </div>
                 </div>
+
+                <!-- Dynamic Attributes & Options Builder -->
+                <ProductOptionsEditor v-model="form.options" />
 
                 <!-- Toggles -->
                 <div class="flex flex-wrap gap-4 pt-1">

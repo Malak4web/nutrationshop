@@ -49,7 +49,7 @@ const { state, formatPrice, addToCart, toggleWishlist } = useStore();
             <!-- Native Floating (+) Quick-Add Circle -->
             <button
                 type="button"
-                @click.prevent="addToCart(product, 1, false)"
+                @click.prevent="product.options?.length ? (state.activeProduct = product) : addToCart(product, 1, false)"
                 aria-label="Quick Add"
                 class="absolute bottom-2.5 end-2.5 z-10 w-9 h-9 rounded-full bg-[#FE831C] text-[#0D0F13] flex items-center justify-center shadow-[0_6px_16px_rgba(254,131,28,0.45)] active:scale-90 transition-transform"
             >

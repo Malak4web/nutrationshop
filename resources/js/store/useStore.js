@@ -42,7 +42,17 @@ const state = reactive({
         free_shipping_threshold: 2500,
         free_shaker_threshold: 3500,
         flat_shipping_fee: 75,
+        instapay_enabled: true,
+        instapay_handle: '',
+        instapay_name: '',
+        vodafone_cash_enabled: true,
+        vodafone_cash_number: '',
+        vodafone_cash_name: '',
+        payment_instructions_ar: '',
+        payment_instructions_en: '',
+        admin_whatsapp_notify_number: '201228288658',
     },
+    attributes: [],
     categories: [],
     products: [],
     featured: [],
@@ -111,6 +121,7 @@ export function useStore() {
             const res = await fetch('/api/store/bootstrap');
             const data = await res.json();
             state.store = { ...state.store, ...data.store };
+            state.attributes = data.attributes || [];
             state.categories = data.categories || [];
             state.products = data.products || [];
             state.featured = data.featured || [];
@@ -126,19 +137,34 @@ export function useStore() {
         }
     };
 
-    const addToCart = (product, qty = 1, openDrawer = true) => {
-        const existing = state.cart.find((c) => c.product_id === product.id);
+    const addToCart = (product, qty = 1, openDrawer = true, selectedOptions = []) => {
+        const cleanOptions = Array.isArray(selectedOptions)
+            ? selectedOptions.filter((o) => o && o.name && o.value)
+            : [];
+        const optionsDelta = cleanOptions.reduce((sum, o) => sum + Number(o.price_delta || 0), 0);
+        const unitPrice = Math.max(1, Number(product.price) + optionsDelta);
+        const optSig = cleanOptions
+            .map((o) => `${o.name}:${o.value}`)
+            .sort()
+            .join('|');
+        const cartKey = optSig ? `${product.id}::${optSig}` : String(product.id);
+
+        const existing = state.cart.find(
+            (c) => (c.cart_key || String(c.product_id)) === cartKey
+        );
         if (existing) {
             existing.quantity = Math.min(20, existing.quantity + qty);
         } else {
             state.cart.push({
+                cart_key: cartKey,
                 product_id: product.id,
                 name: product.name,
                 brand: product.brand,
-                price: Number(product.price),
-                regular_price: Number(product.regular_price),
+                price: unitPrice,
+                regular_price: Number(product.regular_price) + optionsDelta,
                 image: product.display_image || product.primary_image,
                 servings: product.servings,
+                selected_options: cleanOptions,
                 quantity: qty,
             });
         }
@@ -165,20 +191,24 @@ export function useStore() {
         );
     };
 
-    const updateQty = (productId, delta) => {
-        const item = state.cart.find((c) => c.product_id === productId);
+    const updateQty = (keyOrId, delta) => {
+        const item = state.cart.find(
+            (c) => c.cart_key === keyOrId || String(c.product_id) === String(keyOrId)
+        );
         if (!item) return;
         item.quantity += delta;
         if (item.quantity <= 0) {
-            removeFromCart(productId);
+            removeFromCart(item.cart_key || item.product_id);
             return;
         }
         persistCart();
         recalcCoupon();
     };
 
-    const removeFromCart = (productId) => {
-        const idx = state.cart.findIndex((c) => c.product_id === productId);
+    const removeFromCart = (keyOrId) => {
+        const idx = state.cart.findIndex(
+            (c) => c.cart_key === keyOrId || String(c.product_id) === String(keyOrId)
+        );
         if (idx !== -1) {
             state.cart.splice(idx, 1);
             persistCart();
@@ -299,9 +329,12 @@ export function useStore() {
         if (!text) {
             const lines = [
                 'Hello Nutrition Shop! I would like to order:',
-                ...state.cart.map(
-                    (i) => `• ${i.name} × ${i.quantity} (${i.price * i.quantity} EGP)`
-                ),
+                ...state.cart.map((i) => {
+                    const optTxt = i.selected_options?.length
+                        ? ` [${i.selected_options.map((o) => `${o.name}: ${o.value}`).join(' | ')}]`
+                        : '';
+                    return `• ${i.name}${optTxt} × ${i.quantity} (${i.price * i.quantity} EGP)`;
+                }),
                 `Subtotal: ${cartSubtotal.value} EGP`,
             ];
             if (state.appliedCoupon) {
@@ -316,7 +349,8 @@ export function useStore() {
             lines.push(`Total: ${cartTotal.value} EGP`);
             text = lines.join('\n');
         }
-        return `https://wa.me/${state.store.whatsapp}?text=${encodeURIComponent(text)}`;
+        const targetWa = state.store.admin_whatsapp_notify_number || state.store.whatsapp;
+        return `https://wa.me/${targetWa}?text=${encodeURIComponent(text)}`;
     };
 
     return {

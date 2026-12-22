@@ -10,6 +10,7 @@ use App\Models\Product;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AdminPortalTest extends TestCase
@@ -278,5 +279,130 @@ class AdminPortalTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('store.flat_shipping_fee', 90)
             ->assertJsonPath('store.free_shipping_threshold', 3000);
+    }
+
+    public function test_dynamic_attributes_payment_proof_and_whatsapp_admin_notification_flow(): void
+    {
+        Http::fake([
+            'https://api.callmebot.com/*' => Http::response('Message queued', 200),
+        ]);
+
+        $token = $this->signInAsSuperAdmin();
+        $createdFiles = [];
+
+        try {
+            // 1. Create a completely custom dynamic attribute
+            $attrRes = $this->withToken($token)->postJson('/api/admin/attributes', [
+                'name' => 'Edition Size',
+                'name_ar' => 'حجم العبوة',
+                'type' => 'pills',
+                'preset_values' => [
+                    ['label' => '1 KG', 'label_ar' => '1 كيلو'],
+                    ['label' => '2 KG', 'label_ar' => '2 كيلو'],
+                ],
+            ]);
+            $attrRes->assertStatus(201)->assertJsonPath('attribute.name', 'Edition Size');
+            $attrId = $attrRes->json('attribute.id');
+
+            // 2. Attach dynamic options with price delta to a product
+            $product = Product::query()->firstOrFail();
+            $basePrice = (float) $product->price;
+
+            $this->withToken($token)->patchJson("/api/admin/products/{$product->id}", [
+                'options' => [
+                    [
+                        'attribute_id' => $attrId,
+                        'name' => 'Edition Size',
+                        'name_ar' => 'حجم العبوة',
+                        'type' => 'pills',
+                        'required' => true,
+                        'values' => [
+                            ['label' => '1 KG', 'label_ar' => '1 كيلو', 'price_delta' => 0],
+                            ['label' => '2 KG', 'label_ar' => '2 كيلو', 'price_delta' => 450],
+                        ],
+                    ],
+                ],
+            ])->assertStatus(200);
+
+            // 3. Configure InstaPay, Vodafone Cash & Admin WhatsApp Notification Number
+            $this->withToken($token)->patchJson('/api/admin/settings', [
+                'instapay_enabled' => '1',
+                'instapay_handle' => 'nutritions@instapay',
+                'instapay_name' => 'Nutrition Shop LLC',
+                'vodafone_cash_enabled' => '1',
+                'vodafone_cash_number' => '01099887766',
+                'vodafone_cash_name' => 'Store Wallet',
+                'admin_whatsapp_notify_enabled' => '1',
+                'admin_whatsapp_notify_number' => '201055554444',
+                'admin_whatsapp_provider' => 'callmebot',
+                'admin_whatsapp_api_key' => 'test-secret-key',
+            ])->assertStatus(200);
+
+            // Confirm storefront exposes safe payment config (never api key)
+            $boot = $this->getJson('/api/store/bootstrap')->assertStatus(200);
+            $boot->assertJsonPath('store.instapay_handle', 'nutritions@instapay')
+                ->assertJsonPath('store.vodafone_cash_number', '01099887766')
+                ->assertJsonMissing(['admin_whatsapp_api_key']);
+
+            // 4. Customer uploads payment receipt proof
+            $proofFile = UploadedFile::fake()->image('instapay-receipt.png', 120, 120);
+            $proofRes = $this->post('/api/orders/payment-proof', [
+                'file' => $proofFile,
+            ], ['Accept' => 'application/json']);
+            $proofRes->assertStatus(201);
+            $proofUrl = (string) $proofRes->json('url');
+            $this->assertStringStartsWith('/images/uploads/payments/', $proofUrl);
+            $createdFiles[] = public_path(ltrim($proofUrl, '/'));
+
+            // 5. Customer places order with dynamic option (+450 EGP) and InstaPay proof
+            $orderRes = $this->postJson('/api/orders', [
+                'customer_name' => 'Tarek Adel',
+                'customer_phone' => '01011223344',
+                'governorate' => 'Cairo',
+                'city' => 'Maadi',
+                'address' => '15 Street 9',
+                'payment_method' => 'instapay',
+                'payment_proof_image' => $proofUrl,
+                'payment_reference' => '01011223344',
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => 1,
+                        'selected_options' => [
+                            ['attribute_id' => $attrId, 'name' => 'Edition Size', 'value' => '2 KG'],
+                        ],
+                    ],
+                ],
+            ]);
+
+            $orderRes->assertStatus(201)
+                ->assertJsonPath('order.payment_status', 'under_review')
+                ->assertJsonPath('order.payment_proof_image', $proofUrl)
+                ->assertJsonPath('whatsapp_notified', true);
+
+            $this->assertEquals($basePrice + 450, (float) $orderRes->json('order.subtotal'));
+
+            $this->assertStringContainsString('https://wa.me/201055554444', (string) $orderRes->json('admin_whatsapp_url'));
+            Http::assertSent(fn ($req) => str_contains($req->url(), 'api.callmebot.com/whatsapp.php') && str_contains($req->url(), '201055554444'));
+
+            // 6. Admin verifies the transfer payment
+            $orderId = $orderRes->json('order.id');
+            $this->withToken($token)
+                ->patchJson("/api/admin/orders/{$orderId}", ['payment_status' => 'verified'])
+                ->assertStatus(200)
+                ->assertJsonPath('order.payment_status', 'verified');
+
+            // 7. Admin tests WhatsApp alert endpoint
+            $this->withToken($token)
+                ->postJson('/api/admin/settings/test-whatsapp', ['phone' => '201055554444'])
+                ->assertStatus(200)
+                ->assertJsonPath('sent', true);
+        } finally {
+            foreach ($createdFiles as $p) {
+                if (file_exists($p)) {
+                    @unlink($p);
+                }
+            }
+        }
     }
 }
