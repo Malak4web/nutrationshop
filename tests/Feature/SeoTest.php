@@ -207,5 +207,22 @@ class SeoTest extends TestCase
             ->assertStatus(200)
             ->assertSee('"@type":"Article"', false)
             ->assertSee('MK-677', false);
+
+        $this->get('/ar/product/kevin-levrone-gold-iso-2-kg-66-servings')
+            ->assertStatus(200)
+            ->assertSee('lang="ar" dir="rtl"', false)
+            ->assertSee('واي بروتين أيزوليت فائق النقاء', false)
+            ->assertSee('<th>البراند</th>', false)
+            ->assertSee('سياسة الاسترجاع', false);
+
+        $this->getJson('/api/store/products/kevin-levrone-gold-iso-2-kg-66-servings')
+            ->assertOk()
+            ->assertJsonStructure([
+                'product' => [
+                    'display_short_description_ar',
+                    'display_description_ar',
+                    'display_highlights_ar',
+                ],
+            ]);
     }
 }

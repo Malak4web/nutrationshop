@@ -130,13 +130,13 @@ onMounted(() => loadProduct(route.params.slug));
 
         <!-- Not Found -->
         <div v-else-if="!product" class="bg-white rounded-3xl border border-slate-200 p-16 text-center space-y-4">
-            <h1 class="font-display font-extrabold text-4xl text-[#0D0F13]">Product Not Found</h1>
-            <p class="text-sm text-[#5C6370]">This supplement may have been moved or removed.</p>
+            <h1 class="font-display font-extrabold text-4xl text-[#0D0F13]">{{ state.lang === 'ar' ? 'المنتج غير موجود' : 'Product Not Found' }}</h1>
+            <p class="text-sm text-[#5C6370]">{{ state.lang === 'ar' ? 'ربما تم نقل هذا المكمل أو نفدت كميته حالياً.' : 'This supplement may have been moved or removed.' }}</p>
             <RouterLink
                 to="/shop"
                 class="inline-flex h-11 px-6 rounded-xl bg-[#FE831C] text-[#0D0F13] font-extrabold text-sm items-center"
             >
-                Back to Shop
+                {{ state.lang === 'ar' ? 'العودة للمتجر' : 'Back to Shop' }}
             </RouterLink>
         </div>
 
@@ -278,14 +278,14 @@ onMounted(() => loadProduct(route.params.slug));
                         </div>
 
                         <!-- Highlights -->
-                        <ul v-if="product.highlights?.length" class="space-y-2">
+                        <ul v-if="(state.lang === 'ar' ? product.display_highlights_ar : product.highlights)?.length" class="space-y-2">
                             <li
-                                v-for="(h, idx) in product.highlights"
+                                v-for="(h, idx) in (state.lang === 'ar' ? product.display_highlights_ar : product.highlights)"
                                 :key="idx"
                                 class="flex items-center gap-2.5 text-sm font-semibold text-[#181A20]"
                             >
                                 <CheckCircle2 class="w-4.5 h-4.5 text-[#FE831C] shrink-0" />
-                                <span dir="ltr">{{ h }}</span>
+                                <span :dir="state.lang === 'ar' ? 'rtl' : 'ltr'">{{ h }}</span>
                             </li>
                         </ul>
 
@@ -387,7 +387,7 @@ onMounted(() => loadProduct(route.params.slug));
                     >
                         <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#FE831C]">
                             <Sparkles class="w-4 h-4" />
-                            <span>Frequently Stacked Together</span>
+                            <span>{{ state.lang === 'ar' ? 'يُشترى معاً غالباً (كورس متكامل)' : 'Frequently Stacked Together' }}</span>
                         </div>
                         <div class="flex items-center gap-3">
                             <img :src="product.display_image" class="w-16 h-16 rounded-xl bg-white p-1.5 object-contain shrink-0" />
@@ -398,7 +398,7 @@ onMounted(() => loadProduct(route.params.slug));
                             <div class="min-w-0 flex-1 ms-2">
                                 <div class="text-xs font-bold text-white line-clamp-2">{{ bundlePartner.name }}</div>
                                 <div class="text-sm font-extrabold text-[#FE831C] mt-1 tabular-nums">
-                                    Combined: {{ formatPrice(product.price + bundlePartner.price) }}
+                                    {{ state.lang === 'ar' ? 'الإجمالي معاً:' : 'Combined:' }} {{ formatPrice(product.price + bundlePartner.price) }}
                                 </div>
                             </div>
                         </div>
@@ -408,7 +408,7 @@ onMounted(() => loadProduct(route.params.slug));
                             class="w-full h-11 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
                         >
                             <Package class="w-4 h-4" />
-                            <span>Add Both to Cart</span>
+                            <span>{{ state.lang === 'ar' ? 'أضف المنتجين معاً للسلة' : 'Add Both to Cart' }}</span>
                         </button>
                     </div>
                 </div>
@@ -439,31 +439,49 @@ onMounted(() => loadProduct(route.params.slug));
 
                 <div class="p-6 sm:p-8 text-sm text-[#5C6370] leading-relaxed">
                     <div v-if="activeTab === 'overview'" class="space-y-3 max-w-3xl">
-                        <p class="text-[#181A20] font-medium">
-                            {{ product.short_description || `${product.name} by ${product.brand} — authentic sealed formula stocked fresh by Nutrition Shop Egypt.` }}
-                        </p>
-                        <p>
-                            Sourced through authorized distributors and stored in climate-controlled facilities in Cairo to preserve full potency, mixability, and freshness from the first scoop to the last.
-                        </p>
+                        <template v-if="state.lang === 'ar'">
+                            <p class="text-[#181A20] font-semibold leading-relaxed">
+                                {{ product.display_short_description_ar }}
+                            </p>
+                            <p class="leading-relaxed">
+                                {{ product.display_description_ar }}
+                            </p>
+                        </template>
+                        <template v-else>
+                            <p class="text-[#181A20] font-medium">
+                                {{ product.short_description || `${product.name} by ${product.brand} — authentic sealed formula stocked fresh by Nutrition Shop Egypt.` }}
+                            </p>
+                            <p>
+                                Sourced through authorized distributors and stored in climate-controlled facilities in Cairo to preserve full potency, mixability, and freshness from the first scoop to the last.
+                            </p>
+                        </template>
                     </div>
                     <div v-else-if="activeTab === 'usage'" class="space-y-2 max-w-3xl">
-                        <p class="font-bold text-[#0D0F13]">Recommended Protocol:</p>
-                        <p>
-                            Follow the exact serving size printed on the manufacturer's Supplement Facts label. Stay well-hydrated (3–4L water daily) and pair with a balanced high-protein diet. For personalized stacking advice, message our 24/7 coach on WhatsApp at <strong>+20 122 828 8658</strong>.
-                        </p>
+                        <template v-if="state.lang === 'ar'">
+                            <p class="font-bold text-[#0D0F13]">طريقة الاستخدام الموصى بها:</p>
+                            <p>
+                                التزم بالجرعة اليومية المدونة على جدول القيم الغذائية بالعبوة، مع شرب 3–4 لتر ماء يومياً والالتزام بنظام غذائي متوازن غني بالبروتين. للحصول على خطة جرعات وكورس مخصص لوزنك وهدفك مجاناً، تواصل مع خبير المكملات لدينا على واتساب على الرقم <strong dir="ltr">+20 122 828 8658</strong>.
+                            </p>
+                        </template>
+                        <template v-else>
+                            <p class="font-bold text-[#0D0F13]">Recommended Protocol:</p>
+                            <p>
+                                Follow the exact serving size printed on the manufacturer's Supplement Facts label. Stay well-hydrated (3–4L water daily) and pair with a balanced high-protein diet. For personalized stacking advice, message our 24/7 coach on WhatsApp at <strong>+20 122 828 8658</strong>.
+                            </p>
+                        </template>
                     </div>
                     <div v-else class="grid sm:grid-cols-3 gap-4">
                         <div class="p-4 rounded-2xl bg-[#F6F7F9]">
-                            <div class="font-bold text-[#0D0F13] mb-1">Cairo & Giza</div>
-                            <p class="text-xs">Same-day or next-day express courier. Free over 2,500 EGP (75 EGP flat otherwise).</p>
+                            <div class="font-bold text-[#0D0F13] mb-1">{{ state.lang === 'ar' ? 'القاهرة والجيزة' : 'Cairo & Giza' }}</div>
+                            <p class="text-xs">{{ state.lang === 'ar' ? 'توصيل سريع في نفس اليوم أو خلال 24 ساعة. شحن مجاني فوق 2,500 جنيه (75 جنيه فقط للطلبات الأقل).' : 'Same-day or next-day express courier. Free over 2,500 EGP (75 EGP flat otherwise).' }}</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-[#F6F7F9]">
-                            <div class="font-bold text-[#0D0F13] mb-1">Delta, Alex & Upper Egypt</div>
-                            <p class="text-xs">Fast 24–48 hour door-to-door delivery with Cash on Delivery inspection before paying.</p>
+                            <div class="font-bold text-[#0D0F13] mb-1">{{ state.lang === 'ar' ? 'الإسكندرية والدلتا والصعيد' : 'Delta, Alex & Upper Egypt' }}</div>
+                            <p class="text-xs">{{ state.lang === 'ar' ? 'توصيل سريع لباب البيت خلال 24–48 ساعة مع الدفع عند الاستلام وإمكانية المعاينة قبل الدفع.' : 'Fast 24–48 hour door-to-door delivery with Cash on Delivery inspection before paying.' }}</p>
                         </div>
                         <div class="p-4 rounded-2xl bg-[#F6F7F9]">
-                            <div class="font-bold text-[#0D0F13] mb-1">Authenticity Guarantee</div>
-                            <p class="text-xs">Every bottle ships factory-sealed. Full refund guarantee if any seal is compromised.</p>
+                            <div class="font-bold text-[#0D0F13] mb-1">{{ state.lang === 'ar' ? 'ضمان الأصالة 100%' : 'Authenticity Guarantee' }}</div>
+                            <p class="text-xs">{{ state.lang === 'ar' ? 'كل عبوة تصلك مختومة بختم المصنع وباتش كود قابل للتحقق، مع ضمان استرجاع واستبدال مجاني خلال 14 يوماً.' : 'Every bottle ships factory-sealed. Full refund guarantee if any seal is compromised.' }}</p>
                         </div>
                     </div>
                 </div>

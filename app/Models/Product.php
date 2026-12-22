@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ArabicProductCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,10 +21,13 @@ class Product extends Model
         'price',
         'discount_percent',
         'short_description',
+        'short_description_ar',
         'description',
+        'description_ar',
         'primary_image',
         'gallery',
         'highlights',
+        'highlights_ar',
         'options',
         'servings',
         'weight',
@@ -43,13 +47,21 @@ class Product extends Model
         'rating' => 'float',
         'gallery' => 'array',
         'highlights' => 'array',
+        'highlights_ar' => 'array',
         'options' => 'array',
         'is_featured' => 'boolean',
         'is_bestseller' => 'boolean',
         'is_active' => 'boolean',
     ];
 
-    protected $appends = ['savings_amount', 'display_image', 'display_gallery'];
+    protected $appends = [
+        'savings_amount',
+        'display_image',
+        'display_gallery',
+        'display_short_description_ar',
+        'display_description_ar',
+        'display_highlights_ar',
+    ];
 
     public function category(): BelongsTo
     {
@@ -121,5 +133,38 @@ class Product extends Model
         }
 
         return array_values(array_unique($resolved));
+    }
+
+    public function getDisplayShortDescriptionArAttribute(): string
+    {
+        if (filled($this->short_description_ar)) {
+            return (string) $this->short_description_ar;
+        }
+
+        return ArabicProductCatalog::entries()[$this->slug]['short_ar']
+            ?? ArabicProductCatalog::fallbackShortAr($this);
+    }
+
+    public function getDisplayDescriptionArAttribute(): string
+    {
+        if (filled($this->description_ar)) {
+            return (string) $this->description_ar;
+        }
+
+        return ArabicProductCatalog::entries()[$this->slug]['desc_ar']
+            ?? ArabicProductCatalog::fallbackDescriptionAr($this);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getDisplayHighlightsArAttribute(): array
+    {
+        if (is_array($this->highlights_ar) && count($this->highlights_ar) > 0) {
+            return $this->highlights_ar;
+        }
+
+        return ArabicProductCatalog::entries()[$this->slug]['highlights_ar']
+            ?? (is_array($this->highlights) ? $this->highlights : []);
     }
 }

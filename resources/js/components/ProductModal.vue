@@ -252,14 +252,17 @@ const whatsappText = computed(() => {
                         </div>
 
                         <!-- Description -->
-                        <p v-if="state.activeProduct.short_description" class="text-xs sm:text-sm text-[#5C6370] leading-relaxed">
-                            {{ state.activeProduct.short_description }}
+                        <p
+                            v-if="ar ? state.activeProduct.display_short_description_ar : state.activeProduct.short_description"
+                            class="text-xs sm:text-sm text-[#5C6370] leading-relaxed"
+                        >
+                            {{ ar ? state.activeProduct.display_short_description_ar : state.activeProduct.short_description }}
                         </p>
 
                         <!-- Highlights -->
-                        <ul v-if="state.activeProduct.highlights?.length" class="space-y-1.5">
+                        <ul v-if="(ar ? state.activeProduct.display_highlights_ar : state.activeProduct.highlights)?.length" class="space-y-1.5">
                             <li
-                                v-for="(h, idx) in state.activeProduct.highlights"
+                                v-for="(h, idx) in (ar ? state.activeProduct.display_highlights_ar : state.activeProduct.highlights)"
                                 :key="idx"
                                 class="flex items-center gap-2 text-xs font-semibold text-[#181A20]"
                             >

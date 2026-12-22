@@ -645,13 +645,18 @@ class SeoController extends Controller
         $prefix = $isAr ? '/ar' : '';
         $url = "{$baseUrl}{$prefix}/product/{$product->slug}";
         $img = $this->absoluteImage($product->display_image, $baseUrl);
-        $rawDesc = trim(strip_tags((string) ($product->short_description ?: $product->description ?: '')));
+        $rawDescEn = trim(strip_tags((string) ($product->short_description ?: $product->description ?: '')));
         $brandName = trim((string) ($product->brand ?: 'NUTRITION SHOP'));
         $brandSlug = Str::slug($brandName);
         $priceFormatted = number_format($product->price, 0);
-        $desc = $rawDesc !== ''
-            ? $rawDesc
-            : "Buy original {$product->name} by {$brandName} in Egypt at {$priceFormatted} EGP with fast Cash on Delivery shipping.";
+        $desc = $isAr
+            ? $product->display_short_description_ar
+            : ($rawDescEn !== ''
+                ? $rawDescEn
+                : "Buy original {$product->name} by {$brandName} in Egypt at {$priceFormatted} EGP with fast Cash on Delivery shipping.");
+        $longDesc = $isAr
+            ? $product->display_description_ar
+            : trim(strip_tags((string) ($product->description ?: $desc)));
         $sku = 'NS-'.($product->wp_id ?? $product->id);
         $shippingValue = $product->price >= 2500 ? '0.00' : '75.00';
 
@@ -781,9 +786,10 @@ class SeoController extends Controller
         $faqSchema = $this->buildFaqSchema($faqs, $isAr);
 
         // Rich SSR HTML readable by AI engines & search crawlers without JS
+        $highlightsList = $isAr ? $product->display_highlights_ar : (is_array($product->highlights) ? $product->highlights : []);
         $highlightsHtml = '';
-        if (is_array($product->highlights) && count($product->highlights)) {
-            $lis = array_map(fn ($h) => '<li>'.e((string) $h).'</li>', $product->highlights);
+        if (count($highlightsList)) {
+            $lis = array_map(fn ($h) => '<li>'.e((string) $h).'</li>', $highlightsList);
             $highlightsHtml = '<ul>'.implode('', $lis).'</ul>';
         }
 
@@ -793,20 +799,25 @@ class SeoController extends Controller
         }
         $reviewsHtml .= '</section>';
 
+        $catLabel = $product->category
+            ? ($isAr && $product->category->name_ar ? $product->category->name_ar : $product->category->name)
+            : '';
+
         $ssrHtml = implode("\n", [
             '<article>',
             '<h1 style="font-size:28px;font-weight:800;">'.e($product->name).'</h1>',
             '<p style="font-size:18px;font-weight:700;margin:8px 0;">'.($isAr ? "السعر في مصر: {$priceFormatted} جنيه مصري" : "Price in Egypt: {$priceFormatted} EGP").'</p>',
             '<p style="line-height:1.7;">'.e($desc).'</p>',
+            $longDesc !== $desc ? '<p style="line-height:1.7;margin-top:8px;">'.e($longDesc).'</p>' : '',
             '<table><tbody>',
-            '<tr><th>Brand</th><td><a href="'.e("{$prefix}/brands/{$brandSlug}").'">'.e($brandName).'</a></td></tr>',
-            $product->category ? '<tr><th>Category</th><td><a href="'.e("{$prefix}/categories/{$product->category->slug}").'">'.e($product->category->name).'</a></td></tr>' : '',
-            '<tr><th>SKU / MPN</th><td>'.e($sku).'</td></tr>',
-            $product->weight ? '<tr><th>Weight</th><td>'.e((string) $product->weight).'</td></tr>' : '',
-            $product->servings ? '<tr><th>Servings</th><td>'.e((string) $product->servings).'</td></tr>' : '',
-            '<tr><th>Availability</th><td>'.($product->stock > 0 ? 'In Stock in Egypt' : 'Out of Stock').'</td></tr>',
-            '<tr><th>Delivery</th><td>Same-day Cairo &amp; Giza · 24–48h All Egypt (Cash on Delivery)</td></tr>',
-            '<tr><th>Return Policy</th><td>14-day Authenticity Guarantee</td></tr>',
+            '<tr><th>'.($isAr ? 'البراند' : 'Brand').'</th><td><a href="'.e("{$prefix}/brands/{$brandSlug}").'">'.e($brandName).'</a></td></tr>',
+            $product->category ? '<tr><th>'.($isAr ? 'التصنيف' : 'Category').'</th><td><a href="'.e("{$prefix}/categories/{$product->category->slug}").'">'.e($catLabel).'</a></td></tr>' : '',
+            '<tr><th>'.($isAr ? 'كود المنتج' : 'SKU / MPN').'</th><td>'.e($sku).'</td></tr>',
+            $product->weight ? '<tr><th>'.($isAr ? 'الوزن الصافي' : 'Weight').'</th><td>'.e((string) $product->weight).'</td></tr>' : '',
+            $product->servings ? '<tr><th>'.($isAr ? 'عدد الحصص' : 'Servings').'</th><td>'.e((string) $product->servings).'</td></tr>' : '',
+            '<tr><th>'.($isAr ? 'التوفر' : 'Availability').'</th><td>'.($product->stock > 0 ? ($isAr ? 'متوفر الآن في مصر' : 'In Stock in Egypt') : ($isAr ? 'غير متوفر حالياً' : 'Out of Stock')).'</td></tr>',
+            '<tr><th>'.($isAr ? 'التوصيل' : 'Delivery').'</th><td>'.($isAr ? 'نفس اليوم القاهرة والجيزة · 24–48 ساعة لكل مصر (الدفع عند الاستلام)' : 'Same-day Cairo &amp; Giza · 24–48h All Egypt (Cash on Delivery)').'</td></tr>',
+            '<tr><th>'.($isAr ? 'سياسة الاسترجاع' : 'Return Policy').'</th><td>'.($isAr ? 'ضمان الأصالة واسترجاع مجاني خلال 14 يوماً' : '14-day Authenticity Guarantee').'</td></tr>',
             '</tbody></table>',
             $highlightsHtml,
             $reviewsHtml,

@@ -77,19 +77,33 @@
             <div style="width:28px;height:28px;border:3px solid rgba(254,131,28,0.22);border-top-color:#FE831C;border-radius:999px;animation:ns-spin 0.7s linear infinite;"></div>
         </div>
         <main id="ssr-fallback" style="max-width: 1120px; margin: 0 auto; padding: 32px 20px; font-family: 'Lexend Deca', 'Cairo', sans-serif; color: #181A20;">
+            @php($isArBlade = ($seo['lang'] ?? 'en') === 'ar')
             <header style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0;">
-                <a href="{{ ($seo['lang'] ?? 'en') === 'ar' ? '/ar' : '/' }}" style="font-weight: 800; font-size: 20px; color: #0D0F13; text-decoration: none;">NUTRITION SHOP Egypt</a>
+                <a href="{{ $isArBlade ? '/ar' : '/' }}" style="font-weight: 800; font-size: 20px; color: #0D0F13; text-decoration: none;">{{ $isArBlade ? 'نيوترشن شوب مصر (NUTRITION SHOP)' : 'NUTRITION SHOP Egypt' }}</a>
                 <nav aria-label="Main Navigation" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px;">
-                    <a href="/">Home</a>
-                    <a href="/shop">Shop All Supplements</a>
-                    <a href="/categories">Categories</a>
-                    <a href="/brands">Brands</a>
-                    <a href="/guides">Buying Guides</a>
-                    <a href="/calculator">Protein Calculator</a>
-                    <a href="/stack-builder">Stack Builder (-10%)</a>
-                    <a href="/contact">Support &amp; Guarantee</a>
-                    <a href="/return-policy">Return &amp; Refund Policy</a>
-                    <a href="/ar">العربية</a>
+                    @if($isArBlade)
+                        <a href="/ar">الرئيسية</a>
+                        <a href="/ar/shop">كل المكملات</a>
+                        <a href="/ar/categories">التصنيفات</a>
+                        <a href="/ar/brands">البراندات الأصلية</a>
+                        <a href="/ar/guides">أدلة الشراء</a>
+                        <a href="/ar/calculator">حاسبة البروتين</a>
+                        <a href="/ar/stack-builder">صمّم كورسك (-10%)</a>
+                        <a href="/ar/return-policy">سياسة الاسترجاع</a>
+                        <a href="/ar/contact">الدعم والضمان</a>
+                        <a href="/">English</a>
+                    @else
+                        <a href="/">Home</a>
+                        <a href="/shop">Shop All Supplements</a>
+                        <a href="/categories">Categories</a>
+                        <a href="/brands">Brands</a>
+                        <a href="/guides">Buying Guides</a>
+                        <a href="/calculator">Protein Calculator</a>
+                        <a href="/stack-builder">Stack Builder (-10%)</a>
+                        <a href="/contact">Support &amp; Guarantee</a>
+                        <a href="/return-policy">Return &amp; Refund Policy</a>
+                        <a href="/ar">العربية</a>
+                    @endif
                 </nav>
             </header>
             @if(!empty($seo['ssr_html']))
