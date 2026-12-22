@@ -318,6 +318,8 @@ echo "==> Running database migrations..."
 if [ "$FORCE_SEED" = "true" ] || { [ "$IS_FIRST_DEPLOY" = "true" ] && [ "${SEED_ON_FIRST_DEPLOY:-true}" = "true" ]; }; then
   echo "==> Seeding database..."
   "$PHP_BIN" artisan db:seed --force
+  echo "==> Syncing local catalog & brand assets..."
+  "$PHP_BIN" artisan store:sync-assets || true
 fi
 
 echo "==> Optimizing Laravel caches for production..."
