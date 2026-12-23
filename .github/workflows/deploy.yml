@@ -202,17 +202,33 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
           SSHPASS: ${{ secrets.SSH_PASSWORD }}
         run: |
-          SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -p ${SSH_PORT}"
-          SCP_OPTS="-o StrictHostKeyChecking=accept-new -P ${SSH_PORT}"
+          SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=30 -p ${SSH_PORT}"
+          SCP_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ConnectionAttempts=3 -P ${SSH_PORT}"
+
+          run_with_retry() {
+            local attempt=1
+            local max_attempts=3
+            local delay=10
+            until "$@"; do
+              if [ "$attempt" -ge "$max_attempts" ]; then
+                echo "::error::Command failed after ${max_attempts} attempts."
+                return 1
+              fi
+              echo "::warning::SSH/SCP attempt ${attempt} failed; retrying in ${delay}s..."
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
+          }
 
           REMOTE_TMP="${DEPLOY_PATH}/.deploy_tmp_${GITHUB_RUN_ID}"
 
           echo "==> Target Hostinger directory: ${DEPLOY_PATH}"
           echo "==> Creating remote staging directory..."
-          sshpass -e ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${REMOTE_TMP}' && chmod 700 '${REMOTE_TMP}'"
+          run_with_retry sshpass -e ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "mkdir -p '${REMOTE_TMP}' && chmod 700 '${REMOTE_TMP}'"
 
           echo "==> Uploading production bundle and deploy script..."
-          sshpass -e scp $SCP_OPTS /tmp/release.tar.gz /tmp/deploy_vars.sh .github/scripts/deploy.sh "${SSH_USER}@${SSH_HOST}:${REMOTE_TMP}/"
+          run_with_retry sshpass -e scp $SCP_OPTS /tmp/release.tar.gz /tmp/deploy_vars.sh .github/scripts/deploy.sh "${SSH_USER}@${SSH_HOST}:${REMOTE_TMP}/"
 
           echo "==> Running deployment on Hostinger..."
-          sshpass -e ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "chmod 600 '${REMOTE_TMP}/deploy_vars.sh' && chmod +x '${REMOTE_TMP}/deploy.sh' && bash '${REMOTE_TMP}/deploy.sh' '${REMOTE_TMP}'"
+          run_with_retry sshpass -e ssh $SSH_OPTS "${SSH_USER}@${SSH_HOST}" "chmod 600 '${REMOTE_TMP}/deploy_vars.sh' && chmod +x '${REMOTE_TMP}/deploy.sh' && bash '${REMOTE_TMP}/deploy.sh' '${REMOTE_TMP}'"
