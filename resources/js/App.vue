@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, computed } from 'vue';
+import { onMounted, computed, defineAsyncComponent } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import {
     MessageCircle,
@@ -11,10 +11,11 @@ import {
 import { useStore } from './store/useStore';
 import { useViewport } from './composables/useViewport';
 import Navbar from './components/Navbar.vue';
-import ProductModal from './components/ProductModal.vue';
-import CartDrawer from './components/CartDrawer.vue';
-import CompareModal from './components/CompareModal.vue';
-import MobileAppShell from './mobile/MobileAppShell.vue';
+
+const ProductModal = defineAsyncComponent(() => import('./components/ProductModal.vue'));
+const CartDrawer = defineAsyncComponent(() => import('./components/CartDrawer.vue'));
+const CompareModal = defineAsyncComponent(() => import('./components/CompareModal.vue'));
+const MobileAppShell = defineAsyncComponent(() => import('./mobile/MobileAppShell.vue'));
 
 const route = useRoute();
 const { state, bootstrap, buildWhatsAppOrderUrl } = useStore();
