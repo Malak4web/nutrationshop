@@ -125,7 +125,7 @@ onMounted(() => {
                     </div>
                 </div>
             </div>
-            <div class="border-t border-white/10 py-4 text-center text-xs text-slate-500">
+            <div class="border-t border-white/10 py-4 text-center text-xs text-slate-400">
                 © {{ new Date().getFullYear() }} NUTRITION SHOP (nutritionshop4me.com) — {{ state.lang === 'ar' ? 'جميع الحقوق محفوظة' : 'All rights reserved.' }}
             </div>
         </footer>
@@ -138,7 +138,7 @@ onMounted(() => {
             :href="buildWhatsAppOrderUrl('Hello Nutrition Shop! I need help choosing the right supplement stack.')"
             target="_blank"
             rel="noopener"
-            class="fixed bottom-5 end-5 z-30 h-13 px-4 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs shadow-[0_10px_28px_rgba(37,211,102,0.4)] flex items-center gap-2 transition-transform hover:scale-105"
+            class="fixed bottom-5 end-5 z-30 h-13 px-4 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-[#0D0F13] font-extrabold text-xs shadow-[0_10px_28px_rgba(37,211,102,0.4)] flex items-center gap-2 transition-transform hover:scale-105"
         >
             <MessageCircle class="w-5 h-5" />
             <span>{{ state.lang === 'ar' ? 'مساعد المكملات' : 'WhatsApp Coach' }}</span>

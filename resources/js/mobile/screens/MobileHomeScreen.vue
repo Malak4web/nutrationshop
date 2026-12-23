@@ -271,7 +271,7 @@ const heroDrops = computed(() => [
                         :href="buildWhatsAppOrderUrl('Hello Nutrition Shop! I need help choosing supplements.')"
                         target="_blank"
                         rel="noopener"
-                        class="h-10 rounded-xl bg-[#25D366] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95"
+                        class="h-10 rounded-xl bg-[#25D366] text-[#0D0F13] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95"
                     >
                         <MessageCircle class="w-4 h-4" />
                         <span>{{ state.lang === 'ar' ? 'واتساب 24/7' : 'WhatsApp' }}</span>

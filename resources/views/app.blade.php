@@ -18,11 +18,11 @@
     @endforeach
     <link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ url('/llms.txt') }}">
     <link rel="icon" type="image/png" href="/images/brand/logo.png">
-    @if(!empty($seo['preload_image']))
-    <link rel="preload" as="image" fetchpriority="high" href="{{ $seo['preload_image'] }}">
-    @elseif(!empty($isHomeRoute))
+    @if(!empty($isHomeRoute))
     <link rel="preload" as="image" fetchpriority="high" href="/images/studio/banner-editorial-lab.jpg" media="(min-width: 768px)">
     <link rel="preload" as="image" fetchpriority="high" href="/images/studio/banner-flagship-stack.jpg" media="(max-width: 767px)">
+    @elseif(!empty($seo['preload_image']))
+    <link rel="preload" as="image" fetchpriority="high" href="{{ $seo['preload_image'] }}">
     @endif
 
     <!-- Open Graph / WhatsApp / Facebook Rich Preview -->

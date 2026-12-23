@@ -365,7 +365,7 @@ const submitVip = async () => {
                     <h2 class="font-display font-extrabold text-3xl sm:text-5xl uppercase tracking-tight">
                         {{ t('vipTitle') }}
                     </h2>
-                    <p class="text-sm sm:text-base text-blue-100">{{ t('vipSub') }}</p>
+                    <p class="text-sm sm:text-base text-white">{{ t('vipSub') }}</p>
                 </div>
 
                 <div class="relative w-full max-w-md">
