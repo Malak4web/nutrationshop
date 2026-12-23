@@ -39,6 +39,8 @@ const form = ref({
     admin_whatsapp_api_key: '',
     admin_whatsapp_instance_id: '',
     admin_whatsapp_webhook_url: '',
+    ga4_measurement_id: '',
+    gtm_container_id: '',
 });
 
 const savingSettings = ref(false);
@@ -376,6 +378,14 @@ const submitPassword = async () => {
                         <div>
                             <label class="block font-bold mb-1">{{ t('شريط إعلان أعلى المتجر (اختياري)', 'Top Announcement Bar (optional)') }}</label>
                             <input v-model="form.announcement_bar" :disabled="!can('settings.manage')" class="w-full h-10 px-3 rounded-xl border border-slate-200" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('معرّف Google Analytics 4 (GA4)', 'Google Analytics 4 (Measurement ID)') }}</label>
+                            <input v-model="form.ga4_measurement_id" :disabled="!can('settings.manage')" dir="ltr" placeholder="G-XXXXXXXXXX" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">{{ t('معرّف Google Tag Manager (GTM)', 'Google Tag Manager (Container ID)') }}</label>
+                            <input v-model="form.gtm_container_id" :disabled="!can('settings.manage')" dir="ltr" placeholder="GTM-XXXXXXX" class="w-full h-10 px-3 rounded-xl border border-slate-200 font-bold" />
                         </div>
                     </div>
 

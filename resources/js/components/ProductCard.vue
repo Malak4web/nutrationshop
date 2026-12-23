@@ -120,7 +120,7 @@ const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare } = useS
                         {{ product.brand || product.category.name }}
                     </RouterLink>
                     <span v-else dir="ltr" class="text-[#1C61E7] uppercase tracking-wide truncate">{{ product.brand }}</span>
-                    <span dir="ltr" class="flex items-center gap-0.5 text-amber-500 shrink-0 tabular-nums">
+                    <span dir="ltr" class="flex items-center gap-0.5 text-amber-700 shrink-0 tabular-nums">
                         <Star class="w-3 h-3 fill-current" />
                         {{ product.rating }}
                     </span>
@@ -159,10 +159,10 @@ const { state, t, formatPrice, addToCart, toggleWishlist, toggleCompare } = useS
                         {{ formatPrice(product.price) }}
                     </div>
                     <div v-if="product.sale_price" class="flex items-center gap-1.5 text-[10px] sm:text-[11px]">
-                        <span class="text-slate-400 line-through tabular-nums">
+                        <span class="text-slate-600 line-through tabular-nums">
                             {{ formatPrice(product.regular_price) }}
                         </span>
-                        <span class="hidden sm:inline text-emerald-600 font-bold tabular-nums">
+                        <span class="hidden sm:inline text-emerald-700 font-bold tabular-nums">
                             {{ t('save') }} {{ formatPrice(product.savings_amount) }}
                         </span>
                     </div>

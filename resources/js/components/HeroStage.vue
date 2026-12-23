@@ -35,6 +35,10 @@ watch(spotlightProducts, () => {
         <img
             src="/images/studio/banner-editorial-lab.jpg"
             alt=""
+            width="1200"
+            height="675"
+            fetchpriority="high"
+            decoding="sync"
             class="absolute inset-0 w-full h-full object-cover opacity-22 mix-blend-luminosity pointer-events-none"
         />
         <div class="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#0D0F13] via-[#0D0F13]/88 to-[#0D0F13]/65 pointer-events-none" />
@@ -92,7 +96,7 @@ watch(spotlightProducts, () => {
                 </div>
 
                 <!-- Right Interactive Product Spotlight Stage -->
-                <div class="lg:col-span-6">
+                <div class="lg:col-span-6 min-h-[380px] sm:min-h-[430px]">
                     <div
                         v-if="activeSpotlight"
                         class="relative rounded-3xl bg-[#161920] border border-white/10 p-5 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.45)]"
@@ -125,6 +129,9 @@ watch(spotlightProducts, () => {
                                     <img
                                         :src="activeSpotlight.display_image"
                                         :alt="activeSpotlight.name"
+                                        width="400"
+                                        height="400"
+                                        fetchpriority="high"
                                         class="w-full h-full transition-transform duration-500 group-hover:scale-106"
                                         :class="activeSpotlight.display_image?.includes('/images/studio/') ? 'object-cover' : 'object-contain'"
                                     />

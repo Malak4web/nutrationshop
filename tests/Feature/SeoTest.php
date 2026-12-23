@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -174,7 +175,7 @@ class SeoTest extends TestCase
 
     public function test_empty_categories_are_noindexed_and_calculator_and_mk677_guide_render(): void
     {
-        \App\Models\Category::query()->create([
+        Category::query()->create([
             'name' => 'Empty Test Category',
             'name_ar' => 'قسم تجريبي فارغ',
             'slug' => 'empty-test-category',

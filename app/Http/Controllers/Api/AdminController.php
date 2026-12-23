@@ -20,6 +20,7 @@ use App\Models\StoreSetting;
 use App\Models\Subscriber;
 use App\Support\AdminBootstrapper;
 use App\Support\AdminPermissions;
+use App\Support\StoreBootstrapData;
 use App\Support\WhatsAppNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -493,6 +494,7 @@ class AdminController extends Controller
         ]);
 
         $this->recordActivity($request, 'product.created', "Added product \"{$product->name}\" ({$product->price} EGP)", 'product', $product->id);
+        StoreBootstrapData::forget();
 
         return response()->json([
             'product' => $product->load('category:id,name,name_ar,slug'),
@@ -563,6 +565,7 @@ class AdminController extends Controller
         $product->update($data);
 
         $this->recordActivity($request, 'product.updated', "Updated product \"{$product->name}\"", 'product', $product->id);
+        StoreBootstrapData::forget();
 
         return response()->json(['product' => $product->fresh('category:id,name,name_ar,slug')]);
     }
@@ -574,6 +577,7 @@ class AdminController extends Controller
         $product->delete();
 
         $this->recordActivity($request, 'product.deleted', "Deleted product \"{$name}\"", 'product', $id);
+        StoreBootstrapData::forget();
 
         return response()->json(['deleted' => true]);
     }
@@ -613,6 +617,7 @@ class AdminController extends Controller
         ]);
 
         $this->recordActivity($request, 'category.created', "Created category \"{$category->name}\"", 'category', $category->id);
+        StoreBootstrapData::forget();
 
         return response()->json(['category' => $category->loadCount('products')], 201);
     }
@@ -635,6 +640,7 @@ class AdminController extends Controller
 
         $category->update($data);
         $this->recordActivity($request, 'category.updated', "Updated category \"{$category->name}\"", 'category', $category->id);
+        StoreBootstrapData::forget();
 
         return response()->json(['category' => $category->fresh()->loadCount('products')]);
     }
@@ -652,6 +658,7 @@ class AdminController extends Controller
         $category->delete();
 
         $this->recordActivity($request, 'category.deleted', "Deleted category \"{$name}\"", 'category', $id);
+        StoreBootstrapData::forget();
 
         return response()->json(['deleted' => true]);
     }
@@ -791,6 +798,8 @@ class AdminController extends Controller
             'admin_whatsapp_api_key' => ['nullable', 'string', 'max:300'],
             'admin_whatsapp_instance_id' => ['nullable', 'string', 'max:150'],
             'admin_whatsapp_webhook_url' => ['nullable', 'string', 'max:500'],
+            'ga4_measurement_id' => ['nullable', 'string', 'max:40'],
+            'gtm_container_id' => ['nullable', 'string', 'max:40'],
         ]);
 
         foreach ($data as $key => $val) {
@@ -803,6 +812,7 @@ class AdminController extends Controller
             );
         }
 
+        StoreBootstrapData::forget();
         $this->recordActivity($request, 'settings.updated', 'Updated store, payment & WhatsApp settings', 'settings');
 
         return response()->json([
@@ -840,6 +850,7 @@ class AdminController extends Controller
         ]);
 
         $this->recordActivity($request, 'attribute.created', "Created dynamic attribute \"{$attr->name}\"", 'attribute', $attr->id);
+        StoreBootstrapData::forget();
 
         return response()->json(['attribute' => $attr], 201);
     }
@@ -861,6 +872,7 @@ class AdminController extends Controller
 
         $attribute->update($data);
         $this->recordActivity($request, 'attribute.updated', "Updated dynamic attribute \"{$attribute->name}\"", 'attribute', $attribute->id);
+        StoreBootstrapData::forget();
 
         return response()->json(['attribute' => $attribute->fresh()]);
     }
@@ -872,6 +884,7 @@ class AdminController extends Controller
         $attribute->delete();
 
         $this->recordActivity($request, 'attribute.deleted', "Deleted dynamic attribute \"{$name}\"", 'attribute', $id);
+        StoreBootstrapData::forget();
 
         return response()->json(['deleted' => true]);
     }

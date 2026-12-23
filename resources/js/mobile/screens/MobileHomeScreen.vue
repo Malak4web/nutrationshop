@@ -64,8 +64,8 @@ const heroDrops = computed(() => [
                 @click="emit('open-search')"
                 class="w-full h-12 px-4 rounded-2xl bg-white border border-slate-200/80 shadow-[0_2px_10px_rgba(13,15,19,0.04)] flex items-center gap-3 text-start active:scale-[0.99] transition-transform"
             >
-                <Search class="w-4.5 h-4.5 text-[#FE831C] shrink-0" />
-                <span class="text-xs font-semibold text-slate-400 truncate">
+                <Search class="w-4.5 h-4.5 text-[#B84E00] shrink-0" />
+                <span class="text-xs font-semibold text-slate-600 truncate">
                     {{ state.lang === 'ar' ? 'ابحث عن واي بروتين، كرياتين، براندات...' : 'Search Whey, Creatine, Pre-Workout...' }}
                 </span>
             </button>
@@ -83,6 +83,10 @@ const heroDrops = computed(() => [
                     <img
                         :src="drop.img"
                         :alt="drop.title"
+                        width="360"
+                        height="230"
+                        :fetchpriority="idx === 0 ? 'high' : 'auto'"
+                        :loading="idx === 0 ? 'eager' : 'lazy'"
                         class="w-full h-full object-cover"
                     />
                     <div class="absolute inset-0 bg-gradient-to-t from-[#0D0F13] via-[#0D0F13]/45 to-transparent flex flex-col justify-end p-5">
@@ -156,8 +160,8 @@ const heroDrops = computed(() => [
                         {{ state.lang === 'ar' ? 'عروض فلاش' : 'Flash Deals' }}
                     </h2>
                 </div>
-                <RouterLink to="/shop?sale=1" class="text-xs font-bold text-[#1C61E7] flex items-center gap-0.5">
-                    <span>{{ state.lang === 'ar' ? 'المزيد' : 'More' }}</span>
+                <RouterLink to="/shop?sale=1" class="text-xs font-bold text-[#154BB8] flex items-center gap-0.5">
+                    <span>{{ state.lang === 'ar' ? 'تصفح عروض فلاش' : 'Shop Flash Deals' }}</span>
                     <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
                 </RouterLink>
             </div>
@@ -186,6 +190,7 @@ const heroDrops = computed(() => [
                         <button
                             type="button"
                             @click="addToCart(deal, 1, false)"
+                            :aria-label="state.lang === 'ar' ? `إضافة ${deal.name} للسلة` : `Add ${deal.name} to cart`"
                             class="absolute bottom-2 end-2 w-8 h-8 rounded-full bg-[#0D0F13] text-[#FE831C] flex items-center justify-center shadow-md active:scale-90"
                         >
                             <Plus class="w-4 h-4 stroke-[2.75]" />
@@ -193,7 +198,7 @@ const heroDrops = computed(() => [
                     </div>
                     <RouterLink :to="`/product/${deal.slug}`" class="p-2.5">
                         <div dir="ltr" class="text-[11px] font-bold text-[#0D0F13] rtl:text-right line-clamp-1">{{ deal.name }}</div>
-                        <div class="text-xs font-extrabold text-[#FE831C] mt-1 tabular-nums">{{ formatPrice(deal.price) }}</div>
+                        <div class="text-xs font-extrabold text-[#B84E00] mt-1 tabular-nums">{{ formatPrice(deal.price) }}</div>
                     </RouterLink>
                 </div>
             </div>

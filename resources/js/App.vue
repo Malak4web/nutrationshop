@@ -56,6 +56,8 @@ onMounted(() => {
                         <img
                             :src="state.store.logo"
                             alt="Nutrition Shop"
+                            width="56"
+                            height="56"
                             class="h-14 w-auto bg-white rounded-xl p-1.5"
                         />
                         <div>
@@ -75,26 +77,26 @@ onMounted(() => {
                 </div>
 
                 <div class="md:col-span-3 space-y-2.5">
-                    <h4 class="font-display font-bold text-lg text-white uppercase">
+                    <h2 class="font-display font-bold text-lg text-white uppercase">
                         {{ state.lang === 'ar' ? 'صفحات المتجر' : 'Store Pages' }}
-                    </h4>
-                    <ul class="space-y-1.5 text-xs">
-                        <li><RouterLink to="/shop" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تصفح كل المكملات' : 'Shop All Supplements' }}</RouterLink></li>
-                        <li><RouterLink to="/categories" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'كل التصنيفات' : 'All Categories' }}</RouterLink></li>
-                        <li><RouterLink to="/brands" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'البراندات الأصلية' : 'Authentic Brands' }}</RouterLink></li>
-                        <li><RouterLink to="/guides" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'أدلة الشراء والمقارنات' : 'Buying Guides & Comparisons' }}</RouterLink></li>
-                        <li><RouterLink to="/calculator" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'حاسبة البروتين والكرياتين' : 'Protein & Creatine Calculator' }}</RouterLink></li>
-                        <li><RouterLink to="/stack-builder" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)' }}</RouterLink></li>
-                        <li><RouterLink to="/track-order" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تتبع طلبك' : 'Track Your Order' }}</RouterLink></li>
-                        <li><RouterLink to="/return-policy" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'سياسة الاسترجاع والاستبدال' : 'Return & Refund Policy' }}</RouterLink></li>
-                        <li><RouterLink to="/contact" class="hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'الدعم والضمان' : 'Authenticity & Support' }}</RouterLink></li>
+                    </h2>
+                    <ul class="space-y-1 text-xs">
+                        <li><RouterLink to="/shop" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تصفح كل المكملات' : 'Shop All Supplements' }}</RouterLink></li>
+                        <li><RouterLink to="/categories" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'كل التصنيفات' : 'All Categories' }}</RouterLink></li>
+                        <li><RouterLink to="/brands" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'البراندات الأصلية' : 'Authentic Brands' }}</RouterLink></li>
+                        <li><RouterLink to="/guides" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'أدلة الشراء والمقارنات' : 'Buying Guides & Comparisons' }}</RouterLink></li>
+                        <li><RouterLink to="/calculator" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'حاسبة البروتين والكرياتين' : 'Protein & Creatine Calculator' }}</RouterLink></li>
+                        <li><RouterLink to="/stack-builder" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'صمّم كورسك (-10%)' : 'Stack Builder (-10%)' }}</RouterLink></li>
+                        <li><RouterLink to="/track-order" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'تتبع طلبك' : 'Track Your Order' }}</RouterLink></li>
+                        <li><RouterLink to="/return-policy" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'سياسة الاسترجاع والاستبدال' : 'Return & Refund Policy' }}</RouterLink></li>
+                        <li><RouterLink to="/contact" class="inline-flex items-center min-h-6 py-0.5 hover:text-[#FE831C] transition-colors">{{ state.lang === 'ar' ? 'الدعم والضمان' : 'Authenticity & Support' }}</RouterLink></li>
                     </ul>
                 </div>
 
                 <div class="md:col-span-3 space-y-3">
-                    <h4 class="font-display font-bold text-lg text-white uppercase">
+                    <h2 class="font-display font-bold text-lg text-white uppercase">
                         {{ state.lang === 'ar' ? 'خدمة العملاء' : 'Customer Care' }}
-                    </h4>
+                    </h2>
                     <a
                         :href="`tel:${state.store.phone.replace(/\s+/g, '')}`"
                         class="flex items-center gap-2 text-sm font-bold text-[#FE831C] hover:underline tabular-nums"
@@ -113,9 +115,9 @@ onMounted(() => {
                 </div>
 
                 <div class="md:col-span-2 space-y-3">
-                    <h4 class="font-display font-bold text-lg text-white uppercase">
+                    <h2 class="font-display font-bold text-lg text-white uppercase">
                         {{ state.lang === 'ar' ? 'أكواد الخصم' : 'Promo Codes' }}
-                    </h4>
+                    </h2>
                     <div class="flex flex-wrap gap-2">
                         <span class="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-xs font-bold text-[#FE831C]">NS10</span>
                         <span class="px-2.5 py-1 rounded-lg bg-white/8 border border-white/10 text-xs font-bold text-white">STRENGTH15</span>

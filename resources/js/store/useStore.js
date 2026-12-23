@@ -27,8 +27,19 @@ const initialLang = (() => {
     return localStorage.getItem('ns_lang') || 'en';
 })();
 
+const initialBootstrap = (() => {
+    if (typeof document === 'undefined') return null;
+    try {
+        const el = document.getElementById('ns-bootstrap-data');
+        if (!el || !el.textContent) return null;
+        return JSON.parse(el.textContent);
+    } catch {
+        return null;
+    }
+})();
+
 const state = reactive({
-    loading: true,
+    loading: !initialBootstrap,
     lang: initialLang,
     view: 'store', // 'store' | 'admin'
     store: {
@@ -51,15 +62,16 @@ const state = reactive({
         payment_instructions_ar: '',
         payment_instructions_en: '',
         admin_whatsapp_notify_number: '201228288658',
+        ...(initialBootstrap?.store || {}),
     },
-    attributes: [],
-    categories: [],
-    products: [],
-    featured: [],
-    flashDeals: [],
-    brands: [],
-    coupons: [],
-    stats: {
+    attributes: initialBootstrap?.attributes || [],
+    categories: initialBootstrap?.categories || [],
+    products: initialBootstrap?.products || [],
+    featured: initialBootstrap?.featured || [],
+    flashDeals: initialBootstrap?.flash_deals || [],
+    brands: initialBootstrap?.brands || [],
+    coupons: initialBootstrap?.coupons || [],
+    stats: initialBootstrap?.stats || {
         total_products: 0,
         total_categories: 0,
         on_sale_count: 0,
@@ -115,9 +127,16 @@ export function useStore() {
         }, 3200);
     };
 
-    const bootstrap = async () => {
-        state.loading = true;
+    let hydratedFromInline = Boolean(initialBootstrap);
+
+    const bootstrap = async (force = false) => {
         setLang(state.lang);
+        if (hydratedFromInline && !force) {
+            hydratedFromInline = false;
+            state.loading = false;
+            return;
+        }
+        state.loading = true;
         try {
             const res = await fetch('/api/store/bootstrap');
             const data = await res.json();

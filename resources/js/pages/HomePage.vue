@@ -109,6 +109,7 @@ const submitVip = async () => {
                                 <button
                                     type="button"
                                     @click="addToCart(deal, 1, true)"
+                                    :aria-label="state.lang === 'ar' ? `إضافة ${deal.name} للسلة` : `Add ${deal.name} to cart`"
                                     class="w-7 h-7 rounded-lg bg-[#0D0F13] hover:bg-[#FE831C] hover:text-[#0D0F13] text-white flex items-center justify-center cursor-pointer transition-colors"
                                 >
                                     <ShoppingBag class="w-3.5 h-3.5" />

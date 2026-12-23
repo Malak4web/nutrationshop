@@ -73,10 +73,10 @@ const isActive = (name) => {
             <!-- Home App Header -->
             <template v-if="isHome">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <img :src="state.store.logo" alt="Nutrition Shop" class="h-9 w-9 rounded-xl object-contain bg-[#F6F7F9] p-0.5 shrink-0" />
+                    <img :src="state.store.logo" alt="Nutrition Shop" width="36" height="36" class="h-9 w-9 rounded-xl object-contain bg-[#F6F7F9] p-0.5 shrink-0" />
                     <div class="leading-tight min-w-0">
                         <div class="font-display font-extrabold text-sm text-[#0D0F13] truncate">
-                            NUTRITION <span class="text-[#FE831C]">SHOP</span>
+                            NUTRITION <span class="text-[#B84E00]">SHOP</span>
                         </div>
                         <div class="flex items-center gap-1 text-[10px] font-semibold text-[#5C6370]">
                             <MapPin class="w-3 h-3 text-[#FE831C] shrink-0" />
@@ -96,13 +96,14 @@ const isActive = (name) => {
                     <button
                         type="button"
                         @click="toggleLang"
-                        class="h-9 px-2.5 rounded-full bg-[#E1EBFF] text-[#1C61E7] text-[11px] font-extrabold flex items-center gap-1 active:scale-95"
+                        class="h-9 px-2.5 rounded-full bg-[#E1EBFF] text-[#154BB8] text-[11px] font-extrabold flex items-center gap-1 active:scale-95"
                     >
                         <Globe class="w-3.5 h-3.5" />
                         <span>{{ state.lang === 'en' ? 'عربي' : 'EN' }}</span>
                     </button>
                     <RouterLink
                         to="/wishlist"
+                        :aria-label="state.lang === 'ar' ? 'المفضلة' : 'Wishlist'"
                         class="relative w-9 h-9 rounded-full bg-[#F3F5F8] text-[#0D0F13] flex items-center justify-center active:scale-95"
                     >
                         <Heart class="w-4.5 h-4.5" />
@@ -140,7 +141,7 @@ const isActive = (name) => {
                     <button
                         type="button"
                         @click="toggleLang"
-                        class="h-9 px-2.5 rounded-full bg-[#E1EBFF] text-[#1C61E7] text-[11px] font-extrabold"
+                        class="h-9 px-2.5 rounded-full bg-[#E1EBFF] text-[#154BB8] text-[11px] font-extrabold"
                     >
                         {{ state.lang === 'en' ? 'عربي' : 'EN' }}
                     </button>

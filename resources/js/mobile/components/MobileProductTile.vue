@@ -30,8 +30,9 @@ const { state, formatPrice, addToCart, toggleWishlist } = useStore();
             <button
                 type="button"
                 @click.prevent="toggleWishlist(product.id)"
+                :aria-label="state.lang === 'ar' ? `حفظ ${product.name} في المفضلة` : `Save ${product.name} to wishlist`"
                 class="absolute top-2.5 end-2.5 z-10 w-7.5 h-7.5 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm active:scale-90 transition-transform"
-                :class="state.wishlist.includes(product.id) ? 'text-rose-500' : 'text-slate-500'"
+                :class="state.wishlist.includes(product.id) ? 'text-rose-600' : 'text-slate-600'"
             >
                 <Heart class="w-3.5 h-3.5" :class="{ 'fill-current': state.wishlist.includes(product.id) }" />
             </button>
@@ -64,7 +65,7 @@ const { state, formatPrice, addToCart, toggleWishlist } = useStore();
                     <span dir="ltr" class="text-[10px] font-bold uppercase tracking-wide text-[#1C61E7] truncate">
                         {{ product.brand }}
                     </span>
-                    <span dir="ltr" class="flex items-center gap-0.5 text-[10px] font-bold text-amber-500 shrink-0 tabular-nums">
+                    <span dir="ltr" class="flex items-center gap-0.5 text-[10px] font-bold text-amber-700 shrink-0 tabular-nums">
                         <Star class="w-2.5 h-2.5 fill-current" />
                         {{ product.rating }}
                     </span>
@@ -80,7 +81,7 @@ const { state, formatPrice, addToCart, toggleWishlist } = useStore();
                 </span>
                 <span
                     v-if="product.sale_price"
-                    class="text-[10px] text-slate-400 line-through tabular-nums"
+                    class="text-[10px] text-slate-600 line-through tabular-nums"
                 >
                     {{ formatPrice(product.regular_price) }}
                 </span>

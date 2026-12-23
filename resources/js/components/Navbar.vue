@@ -115,11 +115,13 @@ const handleSwitchLanguage = () => {
                     <img
                         :src="state.store.logo"
                         alt="Nutrition Shop Logo"
+                        width="56"
+                        height="56"
                         class="h-10 sm:h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                     <div class="leading-tight">
                         <div class="font-display font-extrabold text-base sm:text-xl tracking-tight text-[#0D0F13]">
-                            NUTRITION <span class="text-[#FE831C]">SHOP</span>
+                            NUTRITION <span class="text-[#B84E00]">SHOP</span>
                         </div>
                         <div class="hidden sm:block text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C6370]">
                             {{ state.lang === 'ar' ? state.store.tagline_ar : state.store.tagline }}
@@ -222,7 +224,7 @@ const handleSwitchLanguage = () => {
                     <button
                         type="button"
                         @click="handleSwitchLanguage"
-                        class="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#E1EBFF] hover:bg-[#d4e3ff] text-[#1C61E7] text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                        class="h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl bg-[#E1EBFF] hover:bg-[#d4e3ff] text-[#154BB8] text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
                     >
                         <Globe class="w-3.5 h-3.5" />
                         <span>{{ state.lang === 'en' ? 'عربي' : 'EN' }}</span>
@@ -261,7 +263,7 @@ const handleSwitchLanguage = () => {
                     <button
                         type="button"
                         @click="state.cartOpen = true"
-                        class="hidden md:flex h-11 px-4 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-white font-bold text-sm items-center gap-2 shadow-[0_6px_18px_rgba(254,131,28,0.32)] cursor-pointer transition-all"
+                        class="hidden md:flex h-11 px-4 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm items-center gap-2 shadow-[0_6px_18px_rgba(254,131,28,0.32)] cursor-pointer transition-all"
                     >
                         <div class="relative">
                             <ShoppingBag class="w-4 h-4" />
@@ -358,8 +360,8 @@ const handleSwitchLanguage = () => {
                             route.path === link.to || (link.to !== '/' && route.path.startsWith(link.to))
                                 ? 'bg-[#0D0F13] text-white'
                                 : link.highlight
-                                    ? 'text-[#E06B0A] hover:bg-white'
-                                    : 'text-[#181A20] hover:bg-white hover:text-[#1C61E7]'
+                                    ? 'text-[#9A3F00] hover:bg-white'
+                                    : 'text-[#181A20] hover:bg-white hover:text-[#154BB8]'
                         "
                     >
                         <Layers v-if="link.to === '/stack-builder'" class="w-3.5 h-3.5" />

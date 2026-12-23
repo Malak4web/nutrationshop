@@ -171,7 +171,7 @@ onMounted(fetchStack);
                                 <span>{{ state.lang === 'ar' ? 'سعر المنتجات منفردة' : 'Individual Total' }}</span>
                                 <span class="line-through tabular-nums">{{ formatPrice(stackData.regular_total) }}</span>
                             </div>
-                            <div class="flex justify-between text-emerald-600 font-bold">
+                            <div class="flex justify-between text-emerald-700 font-bold">
                                 <span>{{ state.lang === 'ar' ? 'خصم الكورس (STACK10)' : 'Bundle Discount (STACK10)' }}</span>
                                 <span class="tabular-nums">-{{ formatPrice(stackData.bundle_discount) }}</span>
                             </div>

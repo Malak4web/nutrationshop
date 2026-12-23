@@ -19,7 +19,10 @@
     <link rel="alternate" type="text/plain" title="LLMs.txt" href="{{ url('/llms.txt') }}">
     <link rel="icon" type="image/png" href="/images/brand/logo.png">
     @if(!empty($seo['preload_image']))
-    <link rel="preload" as="image" href="{{ $seo['preload_image'] }}">
+    <link rel="preload" as="image" fetchpriority="high" href="{{ $seo['preload_image'] }}">
+    @elseif(!empty($isHomeRoute))
+    <link rel="preload" as="image" fetchpriority="high" href="/images/studio/banner-editorial-lab.jpg" media="(min-width: 768px)">
+    <link rel="preload" as="image" fetchpriority="high" href="/images/studio/banner-flagship-stack.jpg" media="(max-width: 767px)">
     @endif
 
     <!-- Open Graph / WhatsApp / Facebook Rich Preview -->
@@ -49,7 +52,20 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=Lexend+Deca:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=Lexend+Deca:wght@400;500;600;700&display=optional" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=Lexend+Deca:wght@400;500;600;700&display=optional" rel="stylesheet"></noscript>
+    @if(!empty($ga4Id))
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', @json($ga4Id));
+    </script>
+    @endif
+    @if(!empty($gtmId))
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',@json($gtmId));</script>
+    @endif
     <script>document.documentElement.classList.add('js-booting');</script>
     <style>
         #app-preloader { display: none; }
@@ -123,5 +139,8 @@
             </footer>
         </main>
     </div>
+    @if(!empty($bootstrapPayload))
+    <script id="ns-bootstrap-data" type="application/json">{!! json_encode($bootstrapPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    @endif
 </body>
 </html>
