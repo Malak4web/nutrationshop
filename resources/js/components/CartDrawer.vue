@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import {
     X,
     ShoppingBag,
@@ -21,10 +22,13 @@ import {
 } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 
+const router = useRouter();
+
 const {
     state,
     t,
     formatPrice,
+    localizedPath,
     addToCart,
     updateQty,
     removeFromCart,
@@ -241,6 +245,11 @@ const pasteProofFromClipboard = async () => {
 const handleApplyPromo = async () => {
     const ok = await applyCouponCode(promoInput.value);
     if (ok) promoInput.value = '';
+};
+
+const goToCheckout = () => {
+    state.cartOpen = false;
+    router.push(localizedPath('/checkout'));
 };
 
 const closeDrawer = () => {
@@ -574,7 +583,7 @@ const submitOrder = async () => {
                                     class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#FE831C]"
                                 >
                                     <option v-for="gov in activeGovernorates" :key="gov.name_en" :value="gov.name_en">
-                                        {{ ar ? gov.name_ar : gov.name_en }} — {{ freeShippingUnlocked ? t('free') : formatPrice(gov.effective_shipping_fee) }}
+                                        {{ ar ? gov.name_ar : gov.name_en }}
                                     </option>
                                 </select>
                             </div>
@@ -873,7 +882,7 @@ const submitOrder = async () => {
 
                         <button
                             type="button"
-                            @click="step = 'checkout'"
+                            @click="goToCheckout"
                             class="w-full h-12 rounded-xl bg-[#FE831C] hover:bg-[#E06B0A] text-[#0D0F13] font-extrabold text-sm cursor-pointer shadow-[0_8px_22px_rgba(254,131,28,0.35)] transition-all"
                         >
                             {{ t('checkout') }}

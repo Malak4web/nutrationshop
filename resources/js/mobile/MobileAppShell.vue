@@ -34,6 +34,7 @@ const searchOpen = ref(false);
 
 const isHome = computed(() => route.name === 'home');
 const isPdp = computed(() => route.name === 'product-detail');
+const isCheckoutFlow = computed(() => ['checkout', 'checkout-success'].includes(route.name));
 
 const screenTitle = computed(() => {
     const ar = state.lang === 'ar';
@@ -49,6 +50,8 @@ const screenTitle = computed(() => {
         case 'guides': return ar ? 'أدلة الشراء والمقارنات' : 'Buying Guides';
         case 'guide-detail': return ar ? 'دليل الشراء' : 'Buying Guide';
         case 'stack-builder': return ar ? 'صمّم كورسك (-10%)' : 'Stack Builder';
+        case 'checkout': return ar ? 'إتمام الطلب والدفع' : 'Express Checkout';
+        case 'checkout-success': return ar ? 'تم تأكيد الطلب' : 'Order Confirmed';
         case 'track-order': return ar ? 'تتبع طلبك' : 'Track Order';
         case 'wishlist': return ar ? 'المفضلة' : 'Wishlist';
         case 'contact': return ar ? 'الدعم والضمان' : 'Support & Guarantee';
@@ -160,13 +163,13 @@ const isActive = (name) => {
             <MobileTrackOrderScreen v-else-if="route.name === 'track-order'" />
             <MobileWishlistScreen v-else-if="route.name === 'wishlist'" />
             <MobileContactScreen v-else-if="route.name === 'contact'" />
-            <RouterView v-else-if="['brands', 'brand-detail', 'guides', 'guide-detail'].includes(route.name)" />
+            <RouterView v-else-if="['brands', 'brand-detail', 'guides', 'guide-detail', 'checkout', 'checkout-success'].includes(route.name)" />
             <MobileHomeScreen v-else @open-search="searchOpen = true" />
         </main>
 
-        <!-- FLOATING NATIVE APP BOTTOM DOCK (Hidden on PDP where the Sticky Buy Bar takes over cleanly!) -->
+        <!-- FLOATING NATIVE APP BOTTOM DOCK (Hidden on PDP & Checkout where dedicated CTAs take over cleanly!) -->
         <nav
-            v-if="!isPdp"
+            v-if="!isPdp && !isCheckoutFlow"
             aria-label="App Navigation"
             class="fixed bottom-3 inset-x-3 z-40 bg-[#0D0F13]/96 backdrop-blur-xl rounded-[26px] border border-white/12 shadow-[0_14px_36px_rgba(13,15,19,0.42)] px-2 py-2"
         >

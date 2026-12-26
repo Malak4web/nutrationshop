@@ -14,6 +14,8 @@ const routes = [
     { path: '/guides/:slug', alias: ['/ar/guides/:slug'], name: 'guide-detail', component: () => import('../pages/GuideDetailPage.vue'), meta: { title: 'Buying Guide | NUTRITION SHOP Egypt' } },
     { path: '/calculator', alias: ['/ar/calculator'], name: 'calculator', component: () => import('../pages/CalculatorPage.vue'), meta: { title: 'Daily Protein, Calorie & Creatine Calculator | NUTRITION SHOP Egypt', titleAr: 'حاسبة البروتين والسعرات والكرياتين اليومية | NUTRITION SHOP مصر' } },
     { path: '/stack-builder', alias: ['/ar/stack-builder'], name: 'stack-builder', component: () => import('../pages/StackBuilderPage.vue'), meta: { title: 'Build Your Custom Supplement Stack (-10%) | NUTRITION SHOP', titleAr: 'صمّم كورس المكملات الخاص بك بخصم 10% | NUTRITION SHOP' } },
+    { path: '/checkout', alias: ['/ar/checkout'], name: 'checkout', component: () => import('../pages/CheckoutPage.vue'), meta: { title: 'Express Checkout | NUTRITION SHOP Egypt', titleAr: 'إتمام الطلب والدفع | NUTRITION SHOP مصر' } },
+    { path: '/checkout/success/:orderNumber', alias: ['/ar/checkout/success/:orderNumber'], name: 'checkout-success', component: () => import('../pages/OrderSuccessPage.vue'), meta: { title: 'Order Confirmed | NUTRITION SHOP Egypt', titleAr: 'تم تأكيد طلبك بنجاح | NUTRITION SHOP مصر' } },
     { path: '/track-order', alias: ['/ar/track-order'], name: 'track-order', component: () => import('../pages/TrackOrderPage.vue'), meta: { title: 'Track Your Order | NUTRITION SHOP Egypt', titleAr: 'تتبع طلبك | NUTRITION SHOP مصر' } },
     { path: '/wishlist', alias: ['/ar/wishlist'], name: 'wishlist', component: () => import('../pages/WishlistPage.vue'), meta: { title: 'Saved Wishlist | NUTRITION SHOP', titleAr: 'المفضلة | NUTRITION SHOP' } },
     { path: '/contact', alias: ['/ar/contact'], name: 'contact', component: () => import('../pages/AboutContactPage.vue'), meta: { title: '24/7 Support & Authenticity Guarantee | NUTRITION SHOP Egypt', titleAr: 'الدعم الفني 24/7 وضمان الأصالة 100% | NUTRITION SHOP مصر' } },
@@ -46,6 +48,27 @@ router.afterEach((to) => {
         document.title = to.meta.titleAr;
     } else if (to.meta?.title) {
         document.title = to.meta.title;
+    }
+
+    // Track SPA virtual page views for GA4 / GTM / Meta Pixel
+    if (typeof window !== 'undefined') {
+        if (typeof window.gtag === 'function') {
+            window.gtag('event', 'page_view', {
+                page_path: to.fullPath,
+                page_title: document.title,
+                page_location: window.location.href,
+            });
+        }
+        if (Array.isArray(window.dataLayer)) {
+            window.dataLayer.push({
+                event: 'virtual_page_view',
+                page_path: to.fullPath,
+                page_title: document.title,
+            });
+        }
+        if (typeof window.fbq === 'function') {
+            window.fbq('track', 'PageView');
+        }
     }
 });
 

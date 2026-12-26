@@ -354,22 +354,35 @@ class SeoController extends Controller
             return $this->renderNotFoundView($baseUrl, $rawPath, $isAr);
         }
 
-        // Admin & Private pages: noindex + X-Robots-Tag header
-        if ($logicalPath === '/admin' || str_starts_with($logicalPath, '/admin/') || $logicalPath === '/wishlist') {
+        // Admin & Private pages (including standalone Checkout & Thank-You pages): noindex + X-Robots-Tag header
+        if (
+            $logicalPath === '/admin'
+            || str_starts_with($logicalPath, '/admin/')
+            || $logicalPath === '/wishlist'
+            || $logicalPath === '/checkout'
+            || str_starts_with($logicalPath, '/checkout/')
+        ) {
+            $isCheckoutRoute = $logicalPath === '/checkout' || str_starts_with($logicalPath, '/checkout/');
+            $pageTitle = match (true) {
+                str_starts_with($logicalPath, '/admin') => 'Admin Portal — NUTRITION SHOP',
+                str_starts_with($logicalPath, '/checkout/success') => $isAr ? 'تم تأكيد طلبك — NUTRITION SHOP' : 'Order Confirmed — NUTRITION SHOP',
+                $logicalPath === '/checkout' => $isAr ? 'إتمام الطلب والدفع — NUTRITION SHOP' : 'Express Checkout — NUTRITION SHOP',
+                default => 'Saved Wishlist — NUTRITION SHOP',
+            };
+
             return response()->view('app', [
+                'bootstrapPayload' => $isCheckoutRoute ? \App\Support\StoreBootstrapData::payload() : null,
                 'seo' => [
                     'lang' => $isAr ? 'ar' : 'en',
                     'dir' => $isAr ? 'rtl' : 'ltr',
-                    'title' => str_starts_with($logicalPath, '/admin')
-                        ? 'Admin Portal — NUTRITION SHOP'
-                        : 'Saved Wishlist — NUTRITION SHOP',
+                    'title' => $pageTitle,
                     'description' => 'NUTRITION SHOP Egypt — Strength Starts Here.',
                     'canonical' => $baseUrl.$rawPath,
                     'robots' => 'noindex, nofollow',
                     'og_type' => 'website',
                     'og_image' => $baseUrl.'/images/brand/logo.png',
                     'schemas' => [],
-                    'ssr_heading' => 'NUTRITION SHOP',
+                    'ssr_heading' => $pageTitle,
                     'ssr_body' => 'Strength Starts Here.',
                 ],
             ], 200)->header('X-Robots-Tag', 'noindex, nofollow');

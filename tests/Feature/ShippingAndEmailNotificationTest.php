@@ -242,4 +242,19 @@ class ShippingAndEmailNotificationTest extends TestCase
         ])->assertStatus(201);
         $this->assertEquals(60.0, (float) $disabledRes->json('order.shipping_fee'));
     }
+
+    public function test_standalone_checkout_and_thank_you_pages_render_directly_for_tracking(): void
+    {
+        $this->get('/checkout')
+            ->assertStatus(200)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        $this->get('/ar/checkout')
+            ->assertStatus(200)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        $this->get('/checkout/success/NS-TRACK1')
+            ->assertStatus(200)
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
 }

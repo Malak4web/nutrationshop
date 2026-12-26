@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
-import { useRoute, RouterLink } from 'vue-router';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
 import {
     ChevronRight,
     ShoppingBag,
@@ -22,7 +22,13 @@ import FaqAccordion from '../components/FaqAccordion.vue';
 import ProductOptionsSelector from '../components/ProductOptionsSelector.vue';
 
 const route = useRoute();
-const { state, t, formatPrice, addToCart, buyNow, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl, notify } = useStore();
+const router = useRouter();
+const { state, t, formatPrice, localizedPath, addToCart, toggleWishlist, toggleCompare, buildWhatsAppOrderUrl, notify } = useStore();
+
+const handleBuyNow = (prod, quantity, opts) => {
+    addToCart(prod, quantity, false, opts);
+    router.push(localizedPath('/checkout'));
+};
 
 const loading = ref(true);
 const product = ref(null);
@@ -323,7 +329,7 @@ onMounted(() => loadProduct(route.params.slug));
                             <!-- 1-Click Fast COD Buy Now -->
                             <button
                                 type="button"
-                                @click="buyNow(product, qty, selectedOptions)"
+                                @click="handleBuyNow(product, qty, selectedOptions)"
                                 class="w-full h-12 rounded-xl bg-[#0D0F13] hover:bg-[#1E232D] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-[0.99]"
                             >
                                 <CheckCircle2 class="w-4.5 h-4.5 text-[#FE831C]" />

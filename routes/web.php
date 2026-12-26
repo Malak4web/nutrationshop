@@ -30,7 +30,6 @@ Route::get('/product-category/{slug}', [SeoController::class, 'redirectLegacyCat
 Route::get('/product-tag/{slug}', [SeoController::class, 'redirectLegacyTag'])->where('slug', '.*');
 Route::get('/shop/page/{page}', fn () => redirect('/shop', 301))->where('page', '[0-9]+');
 Route::permanentRedirect('/cart', '/shop');
-Route::permanentRedirect('/checkout', '/shop');
 Route::permanentRedirect('/compare', '/shop');
 Route::permanentRedirect('/my-account', '/track-order');
 Route::permanentRedirect('/contact-us', '/contact');
