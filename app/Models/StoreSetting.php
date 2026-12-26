@@ -51,6 +51,7 @@ class StoreSetting extends Model
             'admin_email_notify_enabled' => '1',
             'admin_email_notify_recipients' => '',
             'mail_driver' => 'env',
+            'mail_api_key' => '',
             'mail_host' => '',
             'mail_port' => '465',
             'mail_encryption' => 'ssl',

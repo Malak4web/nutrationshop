@@ -6,6 +6,7 @@ use App\Mail\NewOrderAdminNotification;
 use App\Models\Order;
 use App\Models\StoreSetting;
 use Illuminate\Contracts\Mail\Mailer;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
 final class OrderEmailNotifier
@@ -40,14 +41,18 @@ final class OrderEmailNotifier
      * @param  array<string, string>  $settings
      * @return array{address: string, name: string}
      */
-    private static function resolveFrom(array $settings): array
+    private static function resolveFrom(array $settings, ?string $fallbackEmail = null): array
     {
         $fromAddress = trim((string) ($settings['mail_from_address'] ?? ''));
         if ($fromAddress === '' || ! filter_var($fromAddress, FILTER_VALIDATE_EMAIL)) {
             $username = trim((string) ($settings['mail_username'] ?? ''));
-            $fromAddress = filter_var($username, FILTER_VALIDATE_EMAIL)
-                ? $username
-                : (string) config('mail.from.address', 'no-reply@nutritionshop4me.com');
+            if (filter_var($username, FILTER_VALIDATE_EMAIL)) {
+                $fromAddress = $username;
+            } elseif ($fallbackEmail && filter_var($fallbackEmail, FILTER_VALIDATE_EMAIL)) {
+                $fromAddress = $fallbackEmail;
+            } else {
+                $fromAddress = (string) config('mail.from.address', 'no-reply@nutritionshop4me.com');
+            }
         }
 
         $fromName = trim((string) ($settings['mail_from_name'] ?? ''));
@@ -56,6 +61,97 @@ final class OrderEmailNotifier
         }
 
         return ['address' => $fromAddress, 'name' => $fromName];
+    }
+
+    /**
+     * Send email via Brevo HTTP API (Free 300 emails/day, single API key, no SMTP needed).
+     *
+     * @param  list<string>  $recipients
+     * @param  array<string, string>  $settings
+     * @return array{sent: bool, log: string}
+     */
+    private static function sendViaBrevo(array $recipients, string $subject, string $htmlContent, array $settings): array
+    {
+        $apiKey = trim((string) ($settings['mail_api_key'] ?? ''));
+        if ($apiKey === '') {
+            return ['sent' => false, 'log' => 'يرجى إدخال مفتاح Brevo API Key أولاً.'];
+        }
+
+        $from = self::resolveFrom($settings, $recipients[0] ?? null);
+
+        try {
+            $res = Http::timeout(10)
+                ->withHeaders([
+                    'api-key' => $apiKey,
+                    'Accept' => 'application/json',
+                ])
+                ->post('https://api.brevo.com/v3/smtp/email', [
+                    'sender' => [
+                        'name' => $from['name'],
+                        'email' => $from['address'],
+                    ],
+                    'to' => array_map(static fn (string $email) => ['email' => $email], $recipients),
+                    'subject' => $subject,
+                    'htmlContent' => $htmlContent,
+                ]);
+
+            if ($res->successful()) {
+                return [
+                    'sent' => true,
+                    'log' => 'تم الإرسال بنجاح عبر Brevo إلى: '.implode(', ', $recipients),
+                ];
+            }
+
+            $errMsg = $res->json('message') ?: "Brevo HTTP {$res->status()}";
+
+            return ['sent' => false, 'log' => "فشل Brevo: {$errMsg}"];
+        } catch (\Throwable $e) {
+            return ['sent' => false, 'log' => 'خطأ اتصال بـ Brevo: '.$e->getMessage()];
+        }
+    }
+
+    /**
+     * Send email via Resend HTTP API (Free 3,000 emails/month, single API key, no SMTP needed).
+     *
+     * @param  list<string>  $recipients
+     * @param  array<string, string>  $settings
+     * @return array{sent: bool, log: string}
+     */
+    private static function sendViaResend(array $recipients, string $subject, string $htmlContent, array $settings): array
+    {
+        $apiKey = trim((string) ($settings['mail_api_key'] ?? ''));
+        if ($apiKey === '') {
+            return ['sent' => false, 'log' => 'يرجى إدخال مفتاح Resend API Key أولاً.'];
+        }
+
+        $customFrom = trim((string) ($settings['mail_from_address'] ?? ''));
+        $fromName = trim((string) ($settings['mail_from_name'] ?? '')) ?: ($settings['store_name'] ?? 'NUTRITION SHOP');
+        $fromEmail = filter_var($customFrom, FILTER_VALIDATE_EMAIL) ? $customFrom : 'onboarding@resend.dev';
+
+        try {
+            $res = Http::timeout(10)
+                ->withToken($apiKey)
+                ->acceptJson()
+                ->post('https://api.resend.com/emails', [
+                    'from' => "{$fromName} <{$fromEmail}>",
+                    'to' => $recipients,
+                    'subject' => $subject,
+                    'html' => $htmlContent,
+                ]);
+
+            if ($res->successful()) {
+                return [
+                    'sent' => true,
+                    'log' => 'تم الإرسال بنجاح عبر Resend إلى: '.implode(', ', $recipients),
+                ];
+            }
+
+            $errMsg = $res->json('message') ?: "Resend HTTP {$res->status()}";
+
+            return ['sent' => false, 'log' => "فشل Resend: {$errMsg}"];
+        } catch (\Throwable $e) {
+            return ['sent' => false, 'log' => 'خطأ اتصال بـ Resend: '.$e->getMessage()];
+        }
     }
 
     /**
@@ -160,6 +256,29 @@ final class OrderEmailNotifier
             ];
         }
 
+        $storeName = $settings['store_name'] ?? 'NUTRITION SHOP';
+        $driver = strtolower(trim((string) ($settings['mail_driver'] ?? 'env')));
+
+        if (in_array($driver, ['brevo', 'resend'], true)) {
+            $order->loadMissing('items');
+            $subject = "🛒 طلب جديد #{$order->order_number} — {$order->customer_name} ({$order->governorate}) | {$storeName}";
+            $html = view('emails.new-order-admin', [
+                'order' => $order,
+                'storeName' => $storeName,
+                'appUrl' => rtrim((string) config('app.url', ''), '/'),
+            ])->render();
+
+            $res = $driver === 'brevo'
+                ? self::sendViaBrevo($recipients, $subject, $html, $settings)
+                : self::sendViaResend($recipients, $subject, $html, $settings);
+
+            return [
+                'sent' => $res['sent'],
+                'recipients' => $recipients,
+                'log' => $res['log'],
+            ];
+        }
+
         $transport = self::resolveTransport($settings);
         if ($transport['error'] !== null) {
             return [
@@ -169,7 +288,6 @@ final class OrderEmailNotifier
             ];
         }
 
-        $storeName = $settings['store_name'] ?? 'NUTRITION SHOP';
         $from = self::resolveFrom($settings);
         $mailable = (new NewOrderAdminNotification($order, $storeName))
             ->from($from['address'], $from['name']);
@@ -208,17 +326,42 @@ final class OrderEmailNotifier
             : ($settings['admin_email_notify_recipients'] ?? '');
 
         $recipients = self::parseRecipients($raw);
-        $transport = self::resolveTransport($settings);
-        $mailerLabel = $transport['driver_label'];
+        $driver = strtolower(trim((string) ($settings['mail_driver'] ?? 'env')));
 
         if (empty($recipients)) {
             return [
                 'sent' => false,
                 'recipients' => [],
                 'log' => 'يرجى إدخال بريد إلكتروني صحيح واحد على الأقل.',
-                'mailer' => $mailerLabel,
+                'mailer' => $driver,
             ];
         }
+
+        $storeName = $settings['store_name'] ?? 'NUTRITION SHOP';
+
+        if (in_array($driver, ['brevo', 'resend'], true)) {
+            $subject = "✅ اختبار إشعارات الطلبات — {$storeName}";
+            $html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;padding:20px;background:#F3F5F8;">'
+                .'<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:24px;border:1px solid #e2e8f0;">'
+                ."<h2 style='margin:0 0 10px;color:#0D0F13;'>✅ تم ربط إشعارات البريد بنجاح — {$storeName}</h2>"
+                .'<p style="color:#475569;font-size:14px;line-height:1.7;">ستصلك تفاصيل كل طلب جديد تلقائياً على هذا البريد فور تأكيده من العميل.</p>'
+                .'<p style="color:#64748B;font-size:12px;">الوقت: '.now()->format('Y-m-d H:i:s').'</p>'
+                .'</div></div>';
+
+            $res = $driver === 'brevo'
+                ? self::sendViaBrevo($recipients, $subject, $html, $settings)
+                : self::sendViaResend($recipients, $subject, $html, $settings);
+
+            return [
+                'sent' => $res['sent'],
+                'recipients' => $recipients,
+                'log' => $res['log'],
+                'mailer' => $driver,
+            ];
+        }
+
+        $transport = self::resolveTransport($settings);
+        $mailerLabel = $transport['driver_label'];
 
         if ($transport['error'] !== null) {
             return [
@@ -234,12 +377,11 @@ final class OrderEmailNotifier
             return [
                 'sent' => false,
                 'recipients' => $recipients,
-                'log' => 'السيرفر حالياً على وضع MAIL_MAILER=log (يكتب الإيميل في اللوج فقط ولا يرسله). اختر "SMTP" أو "Sendmail" من إعدادات الإرسال بالأعلى وأدخل بيانات البريد ثم اضغط اختبار مرة أخرى.',
+                'log' => 'السيرفر حالياً على وضع MAIL_MAILER=log (لا يرسل إيميلات حقيقية). اختر "Brevo" أو "Resend" أو "Sendmail" من الأعلى ثم اضغط اختبار مرة أخرى.',
                 'mailer' => $mailerLabel,
             ];
         }
 
-        $storeName = $settings['store_name'] ?? 'NUTRITION SHOP';
         $from = self::resolveFrom($settings);
         $body = "✅ رسالة اختبار إشعارات الطلبات الجديدة — {$storeName}\n\n"
             ."تم ربط البريد الإلكتروني بنجاح لاستقبال إشعارات الطلبات الجديدة تلقائياً.\n"

@@ -45,6 +45,7 @@ const form = ref({
     admin_email_notify_enabled: '1',
     admin_email_notify_recipients: '',
     mail_driver: 'env',
+    mail_api_key: '',
     mail_host: '',
     mail_port: '465',
     mail_encryption: 'ssl',
@@ -477,13 +478,60 @@ const submitPassword = async () => {
                                 :disabled="!can('settings.manage')"
                                 class="h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold text-xs"
                             >
-                                <option value="smtp">{{ t('SMTP مخصص (Hostinger / cPanel / Gmail — موصى به)', 'Custom SMTP (Hostinger / cPanel / Gmail — Recommended)') }}</option>
-                                <option value="sendmail">{{ t('Sendmail (إرسال مباشر من السيرفر)', 'Server Sendmail (Direct)') }}</option>
+                                <option value="brevo">{{ t('Brevo API (الأسهل — مفتاح واحد فقط ومجاني 300 إيميل/يوم)', 'Brevo API (Easiest — 1 API Key, Free 300/day)') }}</option>
+                                <option value="resend">{{ t('Resend API (مفتاح واحد فقط ومجاني 3,000 إيميل/شهر)', 'Resend API (1 API Key, Free 3,000/month)') }}</option>
+                                <option value="sendmail">{{ t('Sendmail (إرسال مباشر من السيرفر بدون حساب أو باسورد)', 'Server Sendmail (Zero Setup)') }}</option>
+                                <option value="smtp">{{ t('SMTP مخصص (Hostinger / cPanel / Gmail)', 'Custom SMTP (Hostinger / cPanel / Gmail)') }}</option>
                                 <option value="env">{{ t('إعدادات السيرفر (.env)', 'Server .env Default') }}</option>
                             </select>
                         </div>
 
-                        <div v-if="form.mail_driver === 'smtp'" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div v-if="['brevo', 'resend'].includes(form.mail_driver)" class="grid sm:grid-cols-2 gap-3">
+                            <div class="sm:col-span-2 p-3 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-900 space-y-1">
+                                <template v-if="form.mail_driver === 'brevo'">
+                                    <div class="font-extrabold">{{ t('⚡ أسهل طريقة (بدون SMTP أو باسورد إيميل):', '⚡ Easiest Setup (No SMTP or Email Password):') }}</div>
+                                    <div>
+                                        1. {{ t('سجّل مجاناً على', 'Sign up free at') }}
+                                        <a href="https://app.brevo.com/settings/keys/api" target="_blank" rel="noopener" class="underline font-extrabold">brevo.com (API Keys) ↗</a>
+                                        {{ t('وانسخ الـ API Key وضعه بالأسفل.', 'and paste your API Key below.') }}
+                                    </div>
+                                    <div>2. {{ t('ضع نفس الإيميل الذي سجّلت به في خانة "إيميل المُرسل" واضغط حفظ وإرسال إيميل تجريبي!', 'Put your signup email in "From Email" and click Save & Test!') }}</div>
+                                </template>
+                                <template v-else>
+                                    <div class="font-extrabold">{{ t('⚡ تفعيل Resend في 30 ثانية (مجاني 3,000 إيميل/شهر):', '⚡ Activate Resend in 30s (Free 3,000/month):') }}</div>
+                                    <div>
+                                        {{ t('انسخ الـ API Key من', 'Copy your API Key from') }}
+                                        <a href="https://resend.com/api-keys" target="_blank" rel="noopener" class="underline font-extrabold">resend.com/api-keys ↗</a>
+                                        {{ t('وضعه بالأسفل واضغط اختبار!', 'and paste it below!') }}
+                                    </div>
+                                </template>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">
+                                    {{ form.mail_driver === 'brevo' ? 'Brevo API Key (xkeysib-...)' : 'Resend API Key (re_...)' }}
+                                </label>
+                                <input
+                                    v-model="form.mail_api_key"
+                                    :disabled="!can('settings.manage')"
+                                    type="password"
+                                    dir="ltr"
+                                    placeholder="••••••••••••••••"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('إيميل المُرسل (From Email)', 'From Email Address') }}</label>
+                                <input
+                                    v-model="form.mail_from_address"
+                                    :disabled="!can('settings.manage')"
+                                    dir="ltr"
+                                    :placeholder="form.mail_driver === 'resend' ? 'onboarding@resend.dev' : 'your-email@gmail.com'"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                        </div>
+
+                        <div v-else-if="form.mail_driver === 'smtp'" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                             <div>
                                 <label class="block font-bold mb-1">{{ t('خادم SMTP (Host)', 'SMTP Host') }}</label>
                                 <input
