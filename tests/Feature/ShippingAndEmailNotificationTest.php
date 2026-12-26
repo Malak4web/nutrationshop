@@ -172,4 +172,74 @@ class ShippingAndEmailNotificationTest extends TestCase
             ->assertJsonPath('sent', true)
             ->assertJsonCount(2, 'recipients');
     }
+
+    public function test_free_shipping_offers_work_by_order_amount_or_minimum_item_quantity(): void
+    {
+        $token = $this->signInAsSuperAdmin();
+        $config = ShippingConfig::resolve();
+
+        // Enable both offers: free shipping >= 5000 EGP OR >= 3 items
+        $this->withToken($token)->patchJson('/api/admin/shipping', [
+            'free_shipping_by_amount_enabled' => true,
+            'free_shipping_threshold' => 5000,
+            'free_shipping_by_qty_enabled' => true,
+            'free_shipping_min_qty' => 3,
+            'zones' => $config['zones'],
+            'governorates' => $config['governorates'],
+        ])->assertStatus(200);
+
+        $this->getJson('/api/store/bootstrap')
+            ->assertStatus(200)
+            ->assertJsonPath('store.free_shipping_by_amount_enabled', true)
+            ->assertJsonPath('store.free_shipping_by_qty_enabled', true)
+            ->assertJsonPath('store.free_shipping_min_qty', 3);
+
+        // Pick a product priced under 1000 so 3 items < 5000 EGP
+        $cheapProduct = Product::query()->where('is_active', true)->where('price', '<', 1000)->firstOrFail();
+
+        // 1. Order with 2 items (< 3 items AND < 5000 EGP) -> pays Cairo shipping fee (60 EGP)
+        $paidRes = $this->postJson('/api/orders', [
+            'customer_name' => 'Two Items',
+            'customer_phone' => '01012345601',
+            'governorate' => 'Cairo',
+            'city' => 'Maadi',
+            'address' => 'St 9',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $cheapProduct->id, 'quantity' => 2]],
+        ])->assertStatus(201);
+        $this->assertEquals(60.0, (float) $paidRes->json('order.shipping_fee'));
+
+        // 2. Order with 3 items (>= 3 items, even though total < 5000 EGP) -> FREE shipping!
+        $freeByQtyRes = $this->postJson('/api/orders', [
+            'customer_name' => 'Three Items',
+            'customer_phone' => '01012345602',
+            'governorate' => 'Cairo',
+            'city' => 'Maadi',
+            'address' => 'St 9',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $cheapProduct->id, 'quantity' => 3]],
+        ])->assertStatus(201);
+        $this->assertEquals(0.0, (float) $freeByQtyRes->json('order.shipping_fee'));
+
+        // 3. Disable both offers -> even 3 items pays Cairo shipping fee (60 EGP)
+        $this->withToken($token)->patchJson('/api/admin/shipping', [
+            'free_shipping_by_amount_enabled' => false,
+            'free_shipping_threshold' => 5000,
+            'free_shipping_by_qty_enabled' => false,
+            'free_shipping_min_qty' => 3,
+            'zones' => $config['zones'],
+            'governorates' => $config['governorates'],
+        ])->assertStatus(200);
+
+        $disabledRes = $this->postJson('/api/orders', [
+            'customer_name' => 'No Offer',
+            'customer_phone' => '01012345603',
+            'governorate' => 'Cairo',
+            'city' => 'Maadi',
+            'address' => 'St 9',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $cheapProduct->id, 'quantity' => 3]],
+        ])->assertStatus(201);
+        $this->assertEquals(60.0, (float) $disabledRes->json('order.shipping_fee'));
+    }
 }

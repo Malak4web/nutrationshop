@@ -362,6 +362,30 @@ final class ShippingConfig
     }
 
     /**
+     * Determine whether an order qualifies for free shipping by amount OR item count.
+     *
+     * @param  array<string, string>|null  $settings
+     */
+    public static function qualifiesForFreeShipping(float $afterDiscount, int $totalItemQty, ?array $settings = null): bool
+    {
+        $settings ??= StoreSetting::allResolved();
+
+        $byAmountEnabled = ($settings['free_shipping_by_amount_enabled'] ?? '1') === '1';
+        $amountThreshold = (float) ($settings['free_shipping_threshold'] ?? 2500);
+        if ($byAmountEnabled && $amountThreshold > 0 && $afterDiscount >= $amountThreshold) {
+            return true;
+        }
+
+        $byQtyEnabled = ($settings['free_shipping_by_qty_enabled'] ?? '0') === '1';
+        $minQty = (int) ($settings['free_shipping_min_qty'] ?? 3);
+        if ($byQtyEnabled && $minQty > 0 && $totalItemQty >= $minQty) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * @param  array<int, mixed>  $methods
      * @return list<string>
      */

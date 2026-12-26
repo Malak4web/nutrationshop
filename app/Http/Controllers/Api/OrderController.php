@@ -230,12 +230,13 @@ class OrderController extends Controller
                 }
             }
 
-            $freeShippingThreshold = (float) $settings['free_shipping_threshold'];
             $freeShakerThreshold = (float) $settings['free_shaker_threshold'];
             $governorateShippingFee = (float) $shippingRule['shipping_fee'];
+            $totalItemQty = (int) collect($lineItems)->sum('quantity');
 
             $afterDiscount = max(0, $subtotal - $discountAmount);
-            $shippingFee = $afterDiscount >= $freeShippingThreshold ? 0 : $governorateShippingFee;
+            $qualifiesFreeShipping = ShippingConfig::qualifiesForFreeShipping($afterDiscount, $totalItemQty, $settings);
+            $shippingFee = $qualifiesFreeShipping ? 0 : $governorateShippingFee;
             $total = round($afterDiscount + $shippingFee, 2);
             $freeShaker = $afterDiscount >= $freeShakerThreshold;
 

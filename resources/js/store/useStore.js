@@ -50,7 +50,10 @@ const state = reactive({
         whatsapp: '201228288658',
         currency: 'EGP',
         logo: '/images/brand/logo.png',
+        free_shipping_by_amount_enabled: true,
         free_shipping_threshold: 2500,
+        free_shipping_by_qty_enabled: false,
+        free_shipping_min_qty: 3,
         free_shaker_threshold: 3500,
         flat_shipping_fee: 75,
         instapay_enabled: true,
@@ -380,11 +383,21 @@ export function useStore() {
         }
         return Number(state.store.flat_shipping_fee || 75);
     });
+    const freeShippingUnlocked = computed(() => {
+        if (cartSubtotal.value === 0) return false;
+        const byAmount =
+            state.store.free_shipping_by_amount_enabled !== false &&
+            Number(state.store.free_shipping_threshold || 0) > 0 &&
+            afterDiscount.value >= Number(state.store.free_shipping_threshold);
+        const byQty =
+            Boolean(state.store.free_shipping_by_qty_enabled) &&
+            Number(state.store.free_shipping_min_qty || 0) > 0 &&
+            cartCount.value >= Number(state.store.free_shipping_min_qty);
+        return byAmount || byQty;
+    });
     const shippingFee = computed(() => {
         if (cartSubtotal.value === 0) return 0;
-        return afterDiscount.value >= state.store.free_shipping_threshold
-            ? 0
-            : baseShippingFee.value;
+        return freeShippingUnlocked.value ? 0 : baseShippingFee.value;
     });
     const cartTotal = computed(() => afterDiscount.value + shippingFee.value);
     const freeShakerUnlocked = computed(
@@ -451,6 +464,7 @@ export function useStore() {
         activeGovernorates,
         selectedGovernorateConfig,
         baseShippingFee,
+        freeShippingUnlocked,
         shippingFee,
         cartTotal,
         freeShakerUnlocked,

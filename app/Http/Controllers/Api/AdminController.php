@@ -782,7 +782,10 @@ class AdminController extends Controller
             'phone' => ['sometimes', 'string', 'max:40'],
             'whatsapp' => ['sometimes', 'string', 'max:30'],
             'currency' => ['sometimes', 'string', 'max:10'],
+            'free_shipping_by_amount_enabled' => ['sometimes', 'in:0,1'],
             'free_shipping_threshold' => ['sometimes', 'numeric', 'min:0'],
+            'free_shipping_by_qty_enabled' => ['sometimes', 'in:0,1'],
+            'free_shipping_min_qty' => ['sometimes', 'integer', 'min:1', 'max:500'],
             'free_shaker_threshold' => ['sometimes', 'numeric', 'min:0'],
             'flat_shipping_fee' => ['sometimes', 'numeric', 'min:0'],
             'shipping_badge' => ['sometimes', 'string', 'max:120'],
@@ -925,9 +928,14 @@ class AdminController extends Controller
 
     public function getShipping(): JsonResponse
     {
+        $settings = StoreSetting::allResolved();
+
         return response()->json([
             'shipping_config' => ShippingConfig::resolve(),
-            'free_shipping_threshold' => (float) (StoreSetting::allResolved()['free_shipping_threshold'] ?? 2500),
+            'free_shipping_by_amount_enabled' => ($settings['free_shipping_by_amount_enabled'] ?? '1') === '1',
+            'free_shipping_threshold' => (float) ($settings['free_shipping_threshold'] ?? 2500),
+            'free_shipping_by_qty_enabled' => ($settings['free_shipping_by_qty_enabled'] ?? '0') === '1',
+            'free_shipping_min_qty' => max(1, (int) ($settings['free_shipping_min_qty'] ?? 3)),
         ]);
     }
 
@@ -946,13 +954,37 @@ class AdminController extends Controller
             'governorates.*.custom_payment_methods' => ['nullable', 'array'],
             'governorates.*.custom_payment_methods.*' => ['string', 'in:cod,instapay,vodafone_cash,whatsapp'],
             'governorates.*.is_active' => ['sometimes', 'boolean'],
+            'free_shipping_by_amount_enabled' => ['sometimes', 'boolean'],
             'free_shipping_threshold' => ['sometimes', 'numeric', 'min:0'],
+            'free_shipping_by_qty_enabled' => ['sometimes', 'boolean'],
+            'free_shipping_min_qty' => ['sometimes', 'integer', 'min:1', 'max:500'],
         ]);
+
+        if (array_key_exists('free_shipping_by_amount_enabled', $data)) {
+            StoreSetting::query()->updateOrCreate(
+                ['key' => 'free_shipping_by_amount_enabled'],
+                ['value' => $data['free_shipping_by_amount_enabled'] ? '1' : '0', 'group' => 'general']
+            );
+        }
 
         if (array_key_exists('free_shipping_threshold', $data)) {
             StoreSetting::query()->updateOrCreate(
                 ['key' => 'free_shipping_threshold'],
                 ['value' => (string) $data['free_shipping_threshold'], 'group' => 'general']
+            );
+        }
+
+        if (array_key_exists('free_shipping_by_qty_enabled', $data)) {
+            StoreSetting::query()->updateOrCreate(
+                ['key' => 'free_shipping_by_qty_enabled'],
+                ['value' => $data['free_shipping_by_qty_enabled'] ? '1' : '0', 'group' => 'general']
+            );
+        }
+
+        if (array_key_exists('free_shipping_min_qty', $data)) {
+            StoreSetting::query()->updateOrCreate(
+                ['key' => 'free_shipping_min_qty'],
+                ['value' => (string) $data['free_shipping_min_qty'], 'group' => 'general']
             );
         }
 

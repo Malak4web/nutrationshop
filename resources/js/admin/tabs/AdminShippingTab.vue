@@ -24,7 +24,10 @@ const paymentOptions = [
 
 const zones = ref([]);
 const governorates = ref([]);
+const freeShippingByAmountEnabled = ref(true);
 const freeShippingThreshold = ref(2500);
+const freeShippingByQtyEnabled = ref(false);
+const freeShippingMinQty = ref(3);
 
 const unifiedFeeInput = ref('');
 const clearOverridesOnUnified = ref(false);
@@ -52,13 +55,16 @@ const syncFromStore = () => {
             is_active: g.is_active !== false,
         }));
     }
-    if (adminState.settings?.free_shipping_threshold !== undefined) {
+    if (adminState.settings) {
+        freeShippingByAmountEnabled.value = (adminState.settings.free_shipping_by_amount_enabled ?? '1') === '1';
         freeShippingThreshold.value = Number(adminState.settings.free_shipping_threshold || 0);
+        freeShippingByQtyEnabled.value = (adminState.settings.free_shipping_by_qty_enabled ?? '0') === '1';
+        freeShippingMinQty.value = Math.max(1, Number(adminState.settings.free_shipping_min_qty || 3));
     }
 };
 
 watch(
-    () => [adminState.shippingConfig, adminState.settings?.free_shipping_threshold],
+    () => [adminState.shippingConfig, adminState.settings],
     syncFromStore,
     { immediate: true, deep: true }
 );
@@ -189,7 +195,10 @@ const handleSave = async () => {
     if (!can('settings.manage')) return;
     saving.value = true;
     const payload = {
+        free_shipping_by_amount_enabled: Boolean(freeShippingByAmountEnabled.value),
         free_shipping_threshold: Number(freeShippingThreshold.value || 0),
+        free_shipping_by_qty_enabled: Boolean(freeShippingByQtyEnabled.value),
+        free_shipping_min_qty: Math.max(1, Math.round(Number(freeShippingMinQty.value || 1))),
         zones: zones.value.map((z) => ({
             key: z.key,
             shipping_fee: Number(z.shipping_fee || 0),
@@ -281,22 +290,59 @@ const handleSave = async () => {
                     </div>
                 </div>
 
-                <div class="md:col-span-5 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-                    <label class="block font-extrabold text-emerald-900">
-                        {{ t('الحد الأدنى للشحن المجاني (EGP)', 'Free Shipping Threshold (EGP)') }}
-                    </label>
-                    <div class="flex items-center gap-2">
+                <div class="md:col-span-5 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                    <div class="font-extrabold text-emerald-900">
+                        {{ t('عروض الشحن المجاني (بمبلغ الطلب أو بعدد القطع)', 'Free Shipping Offers (By Order Amount OR Item Count)') }}
+                    </div>
+
+                    <!-- Rule 1: By Order Amount -->
+                    <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-200/80 space-y-1.5">
+                        <label class="flex items-center justify-between gap-2 font-bold text-emerald-900 cursor-pointer">
+                            <span>{{ t('شحن مجاني بمبلغ الأوردر (EGP)', 'Free Shipping by Order Amount (EGP)') }}</span>
+                            <input
+                                v-model="freeShippingByAmountEnabled"
+                                type="checkbox"
+                                :disabled="!can('settings.manage')"
+                                class="w-4 h-4 accent-emerald-600 cursor-pointer"
+                            />
+                        </label>
                         <input
                             v-model.number="freeShippingThreshold"
                             type="number"
                             min="0"
                             step="50"
-                            :disabled="!can('settings.manage')"
-                            class="w-full h-10 px-3 rounded-xl border border-emerald-200 bg-white font-extrabold text-sm tabular-nums text-emerald-900"
+                            :disabled="!can('settings.manage') || !freeShippingByAmountEnabled"
+                            class="w-full h-9 px-3 rounded-lg border border-emerald-200 bg-white font-extrabold text-sm tabular-nums text-emerald-900 disabled:opacity-45"
                         />
                     </div>
-                    <p class="text-[11px] text-emerald-700">
-                        {{ t('الطلبات التي تساوي أو تتجاوز هذا المبلغ تحصل على شحن مجاني في كل المحافظات.', 'Orders at or above this amount get FREE shipping across all governorates.') }}
+
+                    <!-- Rule 2: By Item Quantity -->
+                    <div class="p-2.5 rounded-xl bg-white/90 border border-emerald-200/80 space-y-1.5">
+                        <label class="flex items-center justify-between gap-2 font-bold text-emerald-900 cursor-pointer">
+                            <span>{{ t('شحن مجاني عند شراء عدد قطع معين', 'Free Shipping by Minimum Items Count') }}</span>
+                            <input
+                                v-model="freeShippingByQtyEnabled"
+                                type="checkbox"
+                                :disabled="!can('settings.manage')"
+                                class="w-4 h-4 accent-emerald-600 cursor-pointer"
+                            />
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input
+                                v-model.number="freeShippingMinQty"
+                                type="number"
+                                min="1"
+                                max="500"
+                                step="1"
+                                :disabled="!can('settings.manage') || !freeShippingByQtyEnabled"
+                                class="w-full h-9 px-3 rounded-lg border border-emerald-200 bg-white font-extrabold text-sm tabular-nums text-emerald-900 disabled:opacity-45"
+                            />
+                            <span class="text-[11px] font-extrabold text-emerald-800 shrink-0">{{ t('قطعة فأكثر', 'items+') }}</span>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-emerald-700 leading-snug">
+                        {{ t('عند تفعيل العرضين معاً، يحصل العميل على شحن مجاني تلقائياً بمجرد تحقيق أي منهما (المبلغ أو عدد القطع).', 'When both offers are active, customers get FREE shipping as soon as they reach either the amount OR item count.') }}
                     </p>
                 </div>
             </div>

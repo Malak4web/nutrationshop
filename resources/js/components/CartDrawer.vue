@@ -31,10 +31,12 @@ const {
     clearCart,
     applyCouponCode,
     removeCoupon,
+    cartCount,
     cartSubtotal,
     afterDiscount,
     activeGovernorates,
     selectedGovernorateConfig,
+    freeShippingUnlocked,
     shippingFee,
     cartTotal,
     freeShakerUnlocked,
@@ -96,15 +98,33 @@ watch(
 
 const ar = computed(() => state.lang === 'ar');
 
+const freeShipByAmountEnabled = computed(
+    () => state.store.free_shipping_by_amount_enabled !== false && Number(state.store.free_shipping_threshold || 0) > 0
+);
+const freeShipByQtyEnabled = computed(
+    () => Boolean(state.store.free_shipping_by_qty_enabled) && Number(state.store.free_shipping_min_qty || 0) > 0
+);
 const freeShipRemaining = computed(() =>
-    Math.max(0, state.store.free_shipping_threshold - afterDiscount.value)
+    freeShipByAmountEnabled.value
+        ? Math.max(0, Number(state.store.free_shipping_threshold) - afterDiscount.value)
+        : 0
+);
+const freeShipQtyRemaining = computed(() =>
+    freeShipByQtyEnabled.value
+        ? Math.max(0, Number(state.store.free_shipping_min_qty) - cartCount.value)
+        : 0
 );
 const freeShakerRemaining = computed(() =>
     Math.max(0, state.store.free_shaker_threshold - afterDiscount.value)
 );
-const progressPct = computed(() =>
-    Math.min(100, Math.round((afterDiscount.value / state.store.free_shaker_threshold) * 100))
-);
+const progressPct = computed(() => {
+    const shakerPct = Math.min(100, Math.round((afterDiscount.value / state.store.free_shaker_threshold) * 100));
+    if (freeShippingUnlocked.value) return Math.max(shakerPct, 75);
+    if (freeShipByQtyEnabled.value && !freeShipByAmountEnabled.value) {
+        return Math.min(100, Math.round((cartCount.value / Number(state.store.free_shipping_min_qty || 1)) * 100));
+    }
+    return shakerPct;
+});
 
 const upsells = computed(() => {
     const inCart = new Set(state.cart.map((i) => i.product_id));
@@ -314,22 +334,40 @@ const submitOrder = async () => {
                     <!-- Dual Reward Progress Bar -->
                     <div v-if="step === 'cart' && state.cart.length > 0" class="px-5 py-3.5 bg-[#F6F7F9] border-b border-slate-200">
                         <div class="flex items-center justify-between text-xs font-bold mb-2">
-                            <span v-if="freeShipRemaining > 0" class="flex items-center gap-1.5 text-[#181A20]">
+                            <span v-if="!freeShippingUnlocked && (freeShipByAmountEnabled || freeShipByQtyEnabled)" class="flex items-center gap-1.5 text-[#181A20]">
                                 <Truck class="w-4 h-4 text-[#FE831C] shrink-0" />
-                                <template v-if="ar">
-                                    أضف <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> للشحن المجاني!
+                                <template v-if="freeShipByAmountEnabled && freeShipByQtyEnabled">
+                                    <template v-if="ar">
+                                        أضف <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> أو <span class="text-[#FE831C] tabular-nums">{{ freeShipQtyRemaining }}</span> قطع للشحن المجاني!
+                                    </template>
+                                    <template v-else>
+                                        Add <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> or <span class="text-[#FE831C] tabular-nums">{{ freeShipQtyRemaining }}</span> more item(s) for FREE Shipping
+                                    </template>
+                                </template>
+                                <template v-else-if="freeShipByQtyEnabled">
+                                    <template v-if="ar">
+                                        أضف <span class="text-[#FE831C] tabular-nums">{{ freeShipQtyRemaining }}</span> قطع إضافية للحصول على شحن مجاني!
+                                    </template>
+                                    <template v-else>
+                                        Add <span class="text-[#FE831C] tabular-nums">{{ freeShipQtyRemaining }}</span> more item(s) for FREE Shipping!
+                                    </template>
                                 </template>
                                 <template v-else>
-                                    Add <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> for FREE Shipping
+                                    <template v-if="ar">
+                                        أضف <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> للشحن المجاني!
+                                    </template>
+                                    <template v-else>
+                                        Add <span class="text-[#FE831C] tabular-nums">{{ formatPrice(freeShipRemaining) }}</span> for FREE Shipping
+                                    </template>
                                 </template>
                             </span>
                             <span v-else-if="freeShakerRemaining > 0" class="flex items-center gap-1.5 text-[#1C61E7]">
                                 <Gift class="w-4 h-4 text-[#FE831C] shrink-0" />
                                 <template v-if="ar">
-                                    الشحن مجاني! أضف <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> لشيكر برو هدية
+                                    {{ freeShippingUnlocked ? 'الشحن مجاني! ' : '' }}أضف <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> لشيكر برو هدية
                                 </template>
                                 <template v-else>
-                                    FREE Shipping! Add <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> for FREE Shaker
+                                    {{ freeShippingUnlocked ? 'FREE Shipping! ' : '' }}Add <span class="tabular-nums">{{ formatPrice(freeShakerRemaining) }}</span> for FREE Shaker
                                 </template>
                             </span>
                             <span v-else class="flex items-center gap-1.5 text-emerald-600">
@@ -536,7 +574,7 @@ const submitOrder = async () => {
                                     class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#FE831C]"
                                 >
                                     <option v-for="gov in activeGovernorates" :key="gov.name_en" :value="gov.name_en">
-                                        {{ ar ? gov.name_ar : gov.name_en }} — {{ afterDiscount >= state.store.free_shipping_threshold ? t('free') : formatPrice(gov.effective_shipping_fee) }}
+                                        {{ ar ? gov.name_ar : gov.name_en }} — {{ freeShippingUnlocked ? t('free') : formatPrice(gov.effective_shipping_fee) }}
                                     </option>
                                 </select>
                             </div>
