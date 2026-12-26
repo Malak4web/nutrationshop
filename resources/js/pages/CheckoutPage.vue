@@ -20,6 +20,8 @@ import {
     X,
     ArrowLeft,
     MessageCircle,
+    PartyPopper,
+    Sparkles,
 } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
 
@@ -39,6 +41,7 @@ const {
     afterDiscount,
     activeGovernorates,
     selectedGovernorateConfig,
+    baseShippingFee,
     freeShippingUnlocked,
     shippingFee,
     cartTotal,
@@ -136,6 +139,50 @@ const freeShipQtyRemaining = computed(() =>
 const freeShakerRemaining = computed(() =>
     Math.max(0, state.store.free_shaker_threshold - afterDiscount.value)
 );
+
+const freeShipProgressPct = computed(() => {
+    if (freeShippingUnlocked.value) return 100;
+    const pcts = [];
+    if (freeShipByQtyEnabled.value) {
+        pcts.push(Math.min(99, Math.round((cartCount.value / Number(state.store.free_shipping_min_qty || 1)) * 100)));
+    }
+    if (freeShipByAmountEnabled.value) {
+        pcts.push(Math.min(99, Math.round((afterDiscount.value / Number(state.store.free_shipping_threshold || 1)) * 100)));
+    }
+    return pcts.length ? Math.max(...pcts) : 0;
+});
+
+const showConfetti = ref(false);
+const confettiPieces = Array.from({ length: 18 }, (_, i) => ({
+    id: i,
+    left: `${(i * 5.7 + 3) % 96}%`,
+    delay: `${(i % 6) * 0.08}s`,
+    color: ['#FE831C', '#10B981', '#FACC15', '#3B82F6', '#EC4899', '#FFFFFF'][i % 6],
+}));
+
+const triggerCelebration = () => {
+    showConfetti.value = true;
+    setTimeout(() => {
+        showConfetti.value = false;
+    }, 2600);
+};
+
+watch(freeShippingUnlocked, (unlocked, prev) => {
+    if (unlocked && !prev) {
+        triggerCelebration();
+        notify(
+            ar.value
+                ? `🎉 مبروك! حصلت على شحن مجاني ووفّرت ${formatPrice(baseShippingFee.value)}!`
+                : `🎉 Congrats! You unlocked FREE shipping & saved ${formatPrice(baseShippingFee.value)}!`
+        );
+    }
+});
+
+const quickAddOneMoreUnit = () => {
+    const first = state.cart[0];
+    if (!first) return;
+    updateQty(first.cart_key || first.product_id, 1);
+};
 
 // Fire begin_checkout analytics event on entering standalone /checkout page
 onMounted(() => {
@@ -400,7 +447,140 @@ const submitOrder = async () => {
         </div>
 
         <!-- 2-Column Checkout Grid -->
-        <div v-else class="grid lg:grid-cols-12 gap-6 items-start">
+        <div v-else class="space-y-5">
+            <!-- CELEBRATION / MOTIVATING FREE-SHIPPING OFFER HERO BANNER -->
+            <div
+                v-if="freeShipByAmountEnabled || freeShipByQtyEnabled"
+                class="relative overflow-hidden rounded-3xl border p-4 sm:p-5 transition-all duration-500"
+                :class="
+                    freeShippingUnlocked
+                        ? 'bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 text-white border-emerald-400 shadow-[0_12px_30px_rgba(16,185,129,0.28)]'
+                        : 'bg-gradient-to-r from-[#0D0F13] via-[#161922] to-[#1D2230] text-white border-[#FE831C]/40 shadow-lg'
+                "
+            >
+                <!-- Animated Confetti Burst when Free Shipping is Unlocked -->
+                <div v-if="showConfetti" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                    <span
+                        v-for="piece in confettiPieces"
+                        :key="piece.id"
+                        class="ns-confetti-piece"
+                        :style="{
+                            left: piece.left,
+                            animationDelay: piece.delay,
+                            backgroundColor: piece.color,
+                        }"
+                    />
+                </div>
+
+                <!-- UNLOCKED CELEBRATION STATE -->
+                <div v-if="freeShippingUnlocked" class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0 animate-bounce">
+                            <PartyPopper class="w-6 h-6 text-amber-200" />
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5 font-display font-extrabold text-lg sm:text-xl leading-tight">
+                                <Sparkles class="w-4.5 h-4.5 text-amber-200 shrink-0" />
+                                <span>
+                                    {{ ar ? '🎉 مبروك! حصلت على شحن مجاني تماماً!' : '🎉 Congrats! You Unlocked FREE Shipping!' }}
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-emerald-50 font-semibold mt-0.5">
+                                <template v-if="ar">
+                                    وفّرت <span class="font-extrabold underline tabular-nums">{{ formatPrice(baseShippingFee) }}</span> مصاريف شحن على طلبك الآن!
+                                </template>
+                                <template v-else>
+                                    You just saved <span class="font-extrabold underline tabular-nums">{{ formatPrice(baseShippingFee) }}</span> on delivery for this order!
+                                </template>
+                            </p>
+                        </div>
+                    </div>
+                    <span class="px-3.5 py-1.5 rounded-full bg-white text-emerald-700 font-extrabold text-xs shadow-sm">
+                        ✓ {{ ar ? 'الشحن: مجاني' : 'Shipping: FREE' }}
+                    </span>
+                </div>
+
+                <!-- MOTIVATING PROGRESS STATE (BEFORE UNLOCKING) -->
+                <div v-else class="relative z-10 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-[#FE831C]/20 border border-[#FE831C]/40 text-[#FE831C] flex items-center justify-center shrink-0">
+                                <Truck class="w-5.5 h-5.5" />
+                            </div>
+                            <div>
+                                <div class="font-display font-extrabold text-base sm:text-lg text-white leading-snug">
+                                    <template v-if="freeShipByQtyEnabled && freeShipQtyRemaining === 1">
+                                        {{ ar ? '🔥 لو طلبت عبوة واحدة تانية هتاخد الشحن مجاني تماماً!' : '🔥 Add just 1 more item to get FREE Shipping!' }}
+                                    </template>
+                                    <template v-else-if="freeShipByQtyEnabled && freeShipQtyRemaining > 1">
+                                        {{ ar ? `🔥 أضف ${freeShipQtyRemaining} عبوات كمان وهتاخد الشحن مجاني تماماً!` : `🔥 Add ${freeShipQtyRemaining} more items to unlock FREE Shipping!` }}
+                                    </template>
+                                    <template v-else>
+                                        {{ ar ? `🔥 أضف منتجات بقيمة ${formatPrice(freeShipRemaining)} واحصل على شحن مجاني!` : `🔥 Add ${formatPrice(freeShipRemaining)} more for FREE Shipping!` }}
+                                    </template>
+                                </div>
+                                <div class="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+                                    <template v-if="freeShipByQtyEnabled && freeShipByAmountEnabled">
+                                        <template v-if="ar">
+                                            أو أكمل طلبك بمبلغ <span class="text-[#FE831C] font-bold">{{ formatPrice(freeShipRemaining) }}</span> — ووفّر <span class="text-emerald-400 font-bold">{{ formatPrice(baseShippingFee) }}</span> شحن!
+                                        </template>
+                                        <template v-else>
+                                            Or add <span class="text-[#FE831C] font-bold">{{ formatPrice(freeShipRemaining) }}</span> more — save <span class="text-emerald-400 font-bold">{{ formatPrice(baseShippingFee) }}</span> on shipping!
+                                        </template>
+                                    </template>
+                                    <template v-else>
+                                        <template v-if="ar">
+                                            وفّر <span class="text-emerald-400 font-bold">{{ formatPrice(baseShippingFee) }}</span> مصاريف شحن فوراً!
+                                        </template>
+                                        <template v-else>
+                                            Save <span class="text-emerald-400 font-bold">{{ formatPrice(baseShippingFee) }}</span> on delivery instantly!
+                                        </template>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                v-if="freeShipByQtyEnabled && state.cart.length > 0"
+                                type="button"
+                                @click="quickAddOneMoreUnit"
+                                class="h-10 px-4 rounded-xl bg-[#FE831C] hover:bg-[#ff963f] text-[#0D0F13] font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-md transition-transform active:scale-95"
+                            >
+                                <Plus class="w-4 h-4" />
+                                <span>{{ ar ? 'أضف عبوة إضافية (+1)' : 'Add 1 More Item (+1)' }}</span>
+                            </button>
+                            <RouterLink
+                                :to="localizedPath('/shop')"
+                                class="h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1 transition-colors"
+                            >
+                                <span>{{ ar ? 'تصفح منتج آخر' : 'Browse More' }}</span>
+                            </RouterLink>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-300">
+                            <span v-if="freeShipByQtyEnabled">
+                                {{ ar ? `العبوات في السلة: ${cartCount} من ${state.store.free_shipping_min_qty}` : `Items in cart: ${cartCount} of ${state.store.free_shipping_min_qty}` }}
+                            </span>
+                            <span v-else>
+                                {{ ar ? `المبلغ الحالي: ${formatPrice(afterDiscount)} من ${formatPrice(state.store.free_shipping_threshold)}` : `Current total: ${formatPrice(afterDiscount)} of ${formatPrice(state.store.free_shipping_threshold)}` }}
+                            </span>
+                            <span class="text-[#FE831C] tabular-nums">{{ freeShipProgressPct }}%</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-white/15 overflow-hidden">
+                            <div
+                                class="h-full rounded-full bg-gradient-to-r from-[#FE831C] to-amber-300 transition-all duration-500"
+                                :style="{ width: `${freeShipProgressPct}%` }"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-6 items-start">
             <!-- LEFT: Shipping & Payment Form -->
             <form
                 @submit.prevent="submitOrder"
@@ -810,6 +990,33 @@ const submitOrder = async () => {
                     </a>
                 </div>
             </aside>
+            </div>
         </div>
     </div>
 </template>
+
+<style scoped>
+.ns-confetti-piece {
+    position: absolute;
+    top: -12px;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    opacity: 0;
+    animation: ns-confetti-fall 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes ns-confetti-fall {
+    0% {
+        transform: translateY(0) rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    70% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(150px) rotate(520deg) scale(0.8);
+        opacity: 0;
+    }
+}
+</style>
