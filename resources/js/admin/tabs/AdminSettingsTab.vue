@@ -1,18 +1,21 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import {
     Settings,
     Save,
     KeyRound,
     Wallet,
     MessageCircle,
+    Mail,
+    Plus,
+    X,
     Send,
     ExternalLink,
     CheckCircle2,
 } from 'lucide-vue-next';
 import { useAdminStore } from '../useAdminStore';
 
-const { adminState, t, can, saveSettings, changeOwnPassword, testWhatsAppAlert } = useAdminStore();
+const { adminState, t, can, saveSettings, changeOwnPassword, testWhatsAppAlert, testEmailAlert, notify } = useAdminStore();
 
 const form = ref({
     store_name: '',
@@ -39,6 +42,8 @@ const form = ref({
     admin_whatsapp_api_key: '',
     admin_whatsapp_instance_id: '',
     admin_whatsapp_webhook_url: '',
+    admin_email_notify_enabled: '1',
+    admin_email_notify_recipients: '',
     ga4_measurement_id: '',
     gtm_container_id: '',
 });
@@ -46,8 +51,51 @@ const form = ref({
 const savingSettings = ref(false);
 const testingWa = ref(false);
 const waTestResult = ref(null);
+const testingEmail = ref(false);
+const emailTestResult = ref(null);
+const newRecipientInput = ref('');
 const passForm = ref({ current: '', next: '' });
 const savingPass = ref(false);
+
+const recipientList = computed(() =>
+    String(form.value.admin_email_notify_recipients || '')
+        .split(/[\s,;]+/)
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e.length > 0)
+);
+
+const addRecipientEmail = () => {
+    const raw = newRecipientInput.value.trim();
+    if (!raw) return;
+    const incoming = raw
+        .split(/[\s,;]+/)
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const invalid = incoming.filter((e) => !emailRegex.test(e));
+    if (invalid.length > 0) {
+        notify(t(`البريد الإلكتروني غير صحيح: ${invalid[0]}`, `Invalid email: ${invalid[0]}`), 'error');
+        return;
+    }
+    const merged = Array.from(new Set([...recipientList.value, ...incoming]));
+    form.value.admin_email_notify_recipients = merged.join(', ');
+    newRecipientInput.value = '';
+};
+
+const removeRecipientEmail = (email) => {
+    const next = recipientList.value.filter((e) => e !== email);
+    form.value.admin_email_notify_recipients = next.join(', ');
+};
+
+const handleTestEmail = async () => {
+    if (newRecipientInput.value.trim()) {
+        addRecipientEmail();
+    }
+    testingEmail.value = true;
+    await saveSettings(form.value);
+    emailTestResult.value = await testEmailAlert(form.value.admin_email_notify_recipients);
+    testingEmail.value = false;
+};
 
 watch(
     () => adminState.settings,
@@ -58,6 +106,9 @@ watch(
 );
 
 const submitSettings = async () => {
+    if (newRecipientInput.value.trim()) {
+        addRecipientEmail();
+    }
     savingSettings.value = true;
     await saveSettings(form.value);
     savingSettings.value = false;
@@ -324,6 +375,104 @@ const submitPassword = async () => {
                             <span>{{ t('جرّب الرابط المباشر', 'Open Direct Link') }}</span>
                             <ExternalLink class="w-3 h-3" />
                         </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2.5. Admin Email New-Order Notifications -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-[#E1EBFF] text-[#1C61E7] flex items-center justify-center">
+                            <Mail class="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 class="font-display font-extrabold text-lg text-[#0D0F13]">
+                                {{ t('إشعارات الطلبات الجديدة عبر البريد الإلكتروني (Email)', 'Admin Email New-Order Notifications') }}
+                            </h3>
+                            <p class="text-[11px] text-slate-500">
+                                {{ t('أضف بريداً إلكترونياً أو أكثر لاستلام تفاصيل كل طلب جديد فور تأكيده من العميل.', 'Add one or more email addresses to receive instant notifications whenever a new order is placed.') }}
+                            </p>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs font-extrabold cursor-pointer">
+                        <input
+                            type="checkbox"
+                            :checked="form.admin_email_notify_enabled === '1'"
+                            :disabled="!can('settings.manage')"
+                            @change="form.admin_email_notify_enabled = $event.target.checked ? '1' : '0'"
+                            class="w-4 h-4 accent-[#1C61E7]"
+                        />
+                        <span>{{ t('تفعيل إشعارات البريد الإلكتروني', 'Enable Email Alerts') }}</span>
+                    </label>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                    <!-- Add Email Input -->
+                    <div>
+                        <label class="block font-bold mb-1">
+                            {{ t('إضافة بريد إلكتروني للمستلمين', 'Add Recipient Email Address') }}
+                        </label>
+                        <div class="flex gap-2">
+                            <input
+                                v-model="newRecipientInput"
+                                :disabled="!can('settings.manage')"
+                                type="email"
+                                dir="ltr"
+                                placeholder="orders@nutritionshop4me.com"
+                                @keydown.enter.prevent="addRecipientEmail"
+                                class="flex-1 h-10 px-3 rounded-xl border border-slate-200 font-bold"
+                            />
+                            <button
+                                v-if="can('settings.manage')"
+                                type="button"
+                                @click="addRecipientEmail"
+                                class="h-10 px-4 rounded-xl bg-[#0D0F13] hover:bg-[#1C61E7] text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                                <Plus class="w-4 h-4" />
+                                <span>{{ t('إضافة', 'Add') }}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recipient Chips -->
+                    <div v-if="recipientList.length > 0" class="flex flex-wrap gap-2">
+                        <span
+                            v-for="email in recipientList"
+                            :key="email"
+                            dir="ltr"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E1EBFF] text-[#1C61E7] font-bold text-xs"
+                        >
+                            <span>{{ email }}</span>
+                            <button
+                                v-if="can('settings.manage')"
+                                type="button"
+                                @click="removeRecipientEmail(email)"
+                                class="w-4 h-4 rounded-full hover:bg-[#1C61E7] hover:text-white flex items-center justify-center cursor-pointer"
+                            >
+                                <X class="w-3 h-3" />
+                            </button>
+                        </span>
+                    </div>
+                    <p v-else class="text-[11px] text-slate-400">
+                        {{ t('لم يتم إضافة أي بريد إلكتروني بعد. أضف الإيميلات التي تريد أن يصلها إشعار الطلب الجديد.', 'No recipient emails added yet. Add the email addresses that should receive new order alerts.') }}
+                    </p>
+                </div>
+
+                <div v-if="can('settings.manage')" class="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                        type="button"
+                        :disabled="testingEmail || (recipientList.length === 0 && !newRecipientInput.trim())"
+                        @click="handleTestEmail"
+                        class="h-10 px-4 rounded-xl bg-[#1C61E7] hover:bg-[#144DC2] disabled:opacity-50 text-white font-extrabold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                        <Send class="w-3.5 h-3.5" />
+                        <span>{{ testingEmail ? t('جاري الإرسال...', 'Sending...') : t('حفظ وإرسال إيميل تجريبي الآن', 'Save & Send Test Email') }}</span>
+                    </button>
+
+                    <div v-if="emailTestResult" class="flex items-center gap-2 text-xs font-bold">
+                        <CheckCircle2 v-if="emailTestResult.sent" class="w-4 h-4 text-emerald-600" />
+                        <span :class="emailTestResult.sent ? 'text-emerald-700' : 'text-rose-600'">{{ emailTestResult.log }}</span>
                     </div>
                 </div>
             </div>

@@ -20,6 +20,8 @@ use App\Models\StoreSetting;
 use App\Models\Subscriber;
 use App\Support\AdminBootstrapper;
 use App\Support\AdminPermissions;
+use App\Support\OrderEmailNotifier;
+use App\Support\ShippingConfig;
 use App\Support\StoreBootstrapData;
 use App\Support\WhatsAppNotifier;
 use Illuminate\Http\JsonResponse;
@@ -271,6 +273,7 @@ class AdminController extends Controller
             'roles' => $canRoles ? AdminRole::query()->withCount('users')->orderByDesc('is_system')->orderBy('id')->get() : [],
             'activity_logs' => $canActivity ? AdminActivityLog::query()->latest('created_at')->limit(60)->get() : [],
             'settings' => $canSettings ? StoreSetting::allResolved() : null,
+            'shipping_config' => $canSettings ? ShippingConfig::resolve() : null,
         ]);
     }
 
@@ -798,6 +801,8 @@ class AdminController extends Controller
             'admin_whatsapp_api_key' => ['nullable', 'string', 'max:300'],
             'admin_whatsapp_instance_id' => ['nullable', 'string', 'max:150'],
             'admin_whatsapp_webhook_url' => ['nullable', 'string', 'max:500'],
+            'admin_email_notify_enabled' => ['sometimes', 'in:0,1'],
+            'admin_email_notify_recipients' => ['nullable', 'string', 'max:2000'],
             'ga4_measurement_id' => ['nullable', 'string', 'max:40'],
             'gtm_container_id' => ['nullable', 'string', 'max:40'],
         ]);
@@ -904,6 +909,65 @@ class AdminController extends Controller
             'sent' => $result['sent'],
             'log' => $result['log'],
             'wa_url' => $waUrl,
+        ]);
+    }
+
+    public function testEmailNotification(Request $request): JsonResponse
+    {
+        $recipients = $request->has('recipients')
+            ? $request->string('recipients')->trim()->toString()
+            : null;
+
+        $result = OrderEmailNotifier::sendTestEmail($recipients);
+
+        return response()->json($result);
+    }
+
+    public function getShipping(): JsonResponse
+    {
+        return response()->json([
+            'shipping_config' => ShippingConfig::resolve(),
+            'free_shipping_threshold' => (float) (StoreSetting::allResolved()['free_shipping_threshold'] ?? 2500),
+        ]);
+    }
+
+    public function updateShipping(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'zones' => ['required', 'array', 'min:1'],
+            'zones.*.key' => ['required', 'string', 'in:cairo,giza,delta,upper_egypt'],
+            'zones.*.shipping_fee' => ['required', 'numeric', 'min:0', 'max:10000'],
+            'zones.*.payment_methods' => ['required', 'array', 'min:1'],
+            'zones.*.payment_methods.*' => ['required', 'string', 'in:cod,instapay,vodafone_cash,whatsapp'],
+            'governorates' => ['required', 'array', 'min:1'],
+            'governorates.*.name_en' => ['required', 'string', 'max:80'],
+            'governorates.*.zone' => ['required', 'string', 'in:cairo,giza,delta,upper_egypt'],
+            'governorates.*.custom_shipping_fee' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'governorates.*.custom_payment_methods' => ['nullable', 'array'],
+            'governorates.*.custom_payment_methods.*' => ['string', 'in:cod,instapay,vodafone_cash,whatsapp'],
+            'governorates.*.is_active' => ['sometimes', 'boolean'],
+            'free_shipping_threshold' => ['sometimes', 'numeric', 'min:0'],
+        ]);
+
+        if (array_key_exists('free_shipping_threshold', $data)) {
+            StoreSetting::query()->updateOrCreate(
+                ['key' => 'free_shipping_threshold'],
+                ['value' => (string) $data['free_shipping_threshold'], 'group' => 'general']
+            );
+        }
+
+        $saved = ShippingConfig::save($data);
+
+        $this->recordActivity(
+            $request,
+            'shipping.updated',
+            'Updated shipping zones, governorate rates, and regional payment methods',
+            'shipping'
+        );
+
+        return response()->json([
+            'shipping_config' => $saved,
+            'settings' => StoreSetting::allResolved(),
         ]);
     }
 

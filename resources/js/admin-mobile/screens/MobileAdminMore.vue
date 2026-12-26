@@ -11,6 +11,7 @@ import {
     Users,
     History,
     Settings,
+    Truck,
     ExternalLink,
     LogOut,
     ChevronRight,
@@ -44,6 +45,7 @@ const sections = computed(() => {
         {
             title: t('الإعدادات', 'Configuration'),
             items: [
+                { id: 'shipping', label: t('الشحن والمحافظات وطرق الدفع', 'Shipping Zones & Payments'), icon: Truck, color: 'bg-orange-100 text-[#FE831C]', perm: ['settings.view'] },
                 { id: 'settings', label: t('إعدادات المتجر وكلمة المرور', 'Store Settings & Password'), icon: Settings, color: 'bg-slate-200 text-[#0D0F13]', perm: ['settings.view', 'dashboard.view'] },
             ],
         },

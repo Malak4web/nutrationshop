@@ -24,6 +24,7 @@ import AdminSubscribersTab from '../admin/tabs/AdminSubscribersTab.vue';
 import AdminRolesTab from '../admin/tabs/AdminRolesTab.vue';
 import AdminTeamTab from '../admin/tabs/AdminTeamTab.vue';
 import AdminActivityTab from '../admin/tabs/AdminActivityTab.vue';
+import AdminShippingTab from '../admin/tabs/AdminShippingTab.vue';
 import AdminSettingsTab from '../admin/tabs/AdminSettingsTab.vue';
 
 const { adminState, storeState, t, can, loadOverview, toggleLang } = useAdminStore();
@@ -48,6 +49,7 @@ const headerTitle = computed(() => {
         case 'roles': return t('الأدوار والصلاحيات', 'Roles & RBAC');
         case 'team': return t('الفريق والموظفين', 'Team & Staff');
         case 'activity': return t('سجل النشاطات', 'Activity Log');
+        case 'shipping': return t('الشحن والمحافظات', 'Shipping & Zones');
         case 'settings': return t('إعدادات المتجر', 'Store Settings');
         default: return t('لوحة الإدارة', 'Admin');
     }
@@ -133,6 +135,7 @@ const handleQuickAddProduct = () => {
                 <AdminRolesTab v-else-if="adminState.activeSection === 'roles'" />
                 <AdminTeamTab v-else-if="adminState.activeSection === 'team'" />
                 <AdminActivityTab v-else-if="adminState.activeSection === 'activity'" />
+                <AdminShippingTab v-else-if="adminState.activeSection === 'shipping'" />
                 <AdminSettingsTab v-else-if="adminState.activeSection === 'settings'" />
             </div>
         </main>

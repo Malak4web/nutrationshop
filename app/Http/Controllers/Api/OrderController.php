@@ -8,6 +8,8 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StoreSetting;
+use App\Support\OrderEmailNotifier;
+use App\Support\ShippingConfig;
 use App\Support\WhatsAppNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -98,7 +100,28 @@ class OrderController extends Controller
             'items.*.selected_options' => ['nullable', 'array'],
         ]);
 
-        $order = DB::transaction(function () use ($data) {
+        $settings = StoreSetting::allResolved();
+        $shippingRule = ShippingConfig::resolveForGovernorate($data['governorate'], $settings);
+
+        if (! $shippingRule['is_active']) {
+            return response()->json([
+                'message' => 'Shipping is currently unavailable for the selected governorate.',
+                'errors' => [
+                    'governorate' => ['Shipping is currently unavailable for the selected governorate.'],
+                ],
+            ], 422);
+        }
+
+        if (! in_array($data['payment_method'], $shippingRule['payment_methods'], true)) {
+            return response()->json([
+                'message' => 'The selected payment method is not available for this governorate.',
+                'errors' => [
+                    'payment_method' => ['The selected payment method is not available for this governorate.'],
+                ],
+            ], 422);
+        }
+
+        $order = DB::transaction(function () use ($data, $settings, $shippingRule) {
             $productIds = collect($data['items'])->pluck('product_id')->unique();
             $products = Product::query()->whereIn('id', $productIds)->get()->keyBy('id');
 
@@ -207,13 +230,12 @@ class OrderController extends Controller
                 }
             }
 
-            $settings = StoreSetting::allResolved();
             $freeShippingThreshold = (float) $settings['free_shipping_threshold'];
             $freeShakerThreshold = (float) $settings['free_shaker_threshold'];
-            $flatShippingFee = (float) $settings['flat_shipping_fee'];
+            $governorateShippingFee = (float) $shippingRule['shipping_fee'];
 
             $afterDiscount = max(0, $subtotal - $discountAmount);
-            $shippingFee = $afterDiscount >= $freeShippingThreshold ? 0 : $flatShippingFee;
+            $shippingFee = $afterDiscount >= $freeShippingThreshold ? 0 : $governorateShippingFee;
             $total = round($afterDiscount + $shippingFee, 2);
             $freeShaker = $afterDiscount >= $freeShakerThreshold;
 
@@ -281,12 +303,14 @@ class OrderController extends Controller
             return $order->load('items');
         });
 
-        // Dispatch Admin WhatsApp notification to configured number
+        // Dispatch Admin WhatsApp & Email notifications
         $notifyResult = WhatsAppNotifier::notifyNewOrder($order);
+        $emailResult = OrderEmailNotifier::notifyNewOrder($order);
 
         return response()->json([
             'order' => $order->fresh('items'),
             'whatsapp_notified' => $notifyResult['sent'],
+            'email_notified' => $emailResult['sent'],
             'admin_whatsapp_url' => $notifyResult['wa_url'],
             'message' => 'Order placed successfully! Our Cairo team will confirm shortly.',
         ], 201);

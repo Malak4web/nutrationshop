@@ -1,5 +1,5 @@
 import { reactive, computed } from 'vue';
-import { messages } from '../i18n';
+import { messages, egyptGovernorates } from '../i18n';
 
 const savedCart = (() => {
     try {
@@ -65,6 +65,8 @@ const state = reactive({
         ...(initialBootstrap?.store || {}),
     },
     attributes: initialBootstrap?.attributes || [],
+    shipping: initialBootstrap?.shipping || { zones: [], governorates: [] },
+    selectedGovernorate: 'Cairo',
     categories: initialBootstrap?.categories || [],
     products: initialBootstrap?.products || [],
     featured: initialBootstrap?.featured || [],
@@ -141,6 +143,7 @@ export function useStore() {
             const res = await fetch('/api/store/bootstrap');
             const data = await res.json();
             state.store = { ...state.store, ...data.store };
+            state.shipping = data.shipping || state.shipping;
             state.attributes = data.attributes || [];
             state.categories = data.categories || [];
             state.products = data.products || [];
@@ -341,12 +344,47 @@ export function useStore() {
         state.couponDiscount = 0;
     };
 
+    const activeGovernorates = computed(() => {
+        const list = state.shipping?.governorates || [];
+        if (list.length > 0) {
+            const active = list.filter((g) => g.is_active !== false);
+            return active.length > 0 ? active : list;
+        }
+        return egyptGovernorates.map((g) => ({
+            name_en: g.en,
+            name_ar: g.ar,
+            zone: g.en === 'Cairo' ? 'cairo' : g.en === 'Giza' ? 'giza' : 'delta',
+            is_active: true,
+            effective_shipping_fee: Number(state.store.flat_shipping_fee || 75),
+            effective_payment_methods: ['cod', 'instapay', 'vodafone_cash', 'whatsapp'],
+        }));
+    });
+
+    const selectedGovernorateConfig = computed(() => {
+        const list = activeGovernorates.value;
+        const target = (state.selectedGovernorate || 'Cairo').toLowerCase();
+        return (
+            list.find(
+                (g) =>
+                    g.name_en.toLowerCase() === target ||
+                    g.name_ar.toLowerCase() === target
+            ) || list[0] || null
+        );
+    });
+
     const afterDiscount = computed(() => Math.max(0, cartSubtotal.value - state.couponDiscount));
+    const baseShippingFee = computed(() => {
+        const govFee = selectedGovernorateConfig.value?.effective_shipping_fee;
+        if (govFee !== undefined && govFee !== null && !Number.isNaN(Number(govFee))) {
+            return Number(govFee);
+        }
+        return Number(state.store.flat_shipping_fee || 75);
+    });
     const shippingFee = computed(() => {
         if (cartSubtotal.value === 0) return 0;
         return afterDiscount.value >= state.store.free_shipping_threshold
             ? 0
-            : state.store.flat_shipping_fee;
+            : baseShippingFee.value;
     });
     const cartTotal = computed(() => afterDiscount.value + shippingFee.value);
     const freeShakerUnlocked = computed(
@@ -410,6 +448,9 @@ export function useStore() {
         cartCount,
         cartSubtotal,
         afterDiscount,
+        activeGovernorates,
+        selectedGovernorateConfig,
+        baseShippingFee,
         shippingFee,
         cartTotal,
         freeShakerUnlocked,

@@ -15,6 +15,7 @@ import {
     UserCog,
     History,
     Settings,
+    Truck,
     RefreshCw,
     ExternalLink,
     LogOut,
@@ -34,6 +35,7 @@ import AdminSubscribersTab from './tabs/AdminSubscribersTab.vue';
 import AdminRolesTab from './tabs/AdminRolesTab.vue';
 import AdminTeamTab from './tabs/AdminTeamTab.vue';
 import AdminActivityTab from './tabs/AdminActivityTab.vue';
+import AdminShippingTab from './tabs/AdminShippingTab.vue';
 import AdminSettingsTab from './tabs/AdminSettingsTab.vue';
 
 const { adminState, storeState, t, can, canAny, loadOverview, logout, toggleLang } = useAdminStore();
@@ -77,6 +79,7 @@ const navGroups = computed(() => {
                 { id: 'roles', label: t('الأدوار والصلاحيات', 'Roles & Permissions'), icon: ShieldCheck, badge: adminState.roles.length, perm: ['roles.view'] },
                 { id: 'team', label: t('الفريق والموظفين', 'Team & Staff'), icon: UserCog, badge: adminState.team.length, perm: ['admins.view'] },
                 { id: 'activity', label: t('سجل النشاطات', 'Activity Log'), icon: History, perm: ['activity.view'] },
+                { id: 'shipping', label: t('الشحن والمحافظات', 'Shipping & Zones'), icon: Truck, perm: ['settings.view'] },
                 { id: 'settings', label: t('إعدادات المتجر', 'Store Settings'), icon: Settings, perm: ['settings.view', 'dashboard.view'] },
             ],
         },
@@ -238,6 +241,7 @@ const quickAddProduct = () => {
                 <AdminRolesTab v-else-if="adminState.activeSection === 'roles'" />
                 <AdminTeamTab v-else-if="adminState.activeSection === 'team'" />
                 <AdminActivityTab v-else-if="adminState.activeSection === 'activity'" />
+                <AdminShippingTab v-else-if="adminState.activeSection === 'shipping'" />
                 <AdminSettingsTab v-else-if="adminState.activeSection === 'settings'" />
             </main>
         </div>

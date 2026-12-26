@@ -107,12 +107,18 @@ Route::prefix('admin')->group(function () {
         Route::delete('/subscribers/{subscriber}', [AdminController::class, 'destroySubscriber'])
             ->middleware('admin.permission:subscribers.manage');
 
-        // Store Settings
+        // Store Settings & Shipping Zones
         Route::get('/settings', [AdminController::class, 'getSettings'])
             ->middleware('admin.permission:settings.view');
         Route::patch('/settings', [AdminController::class, 'updateSettings'])
             ->middleware('admin.permission:settings.manage');
         Route::post('/settings/test-whatsapp', [AdminController::class, 'testWhatsAppNotification'])
+            ->middleware('admin.permission:settings.manage');
+        Route::post('/settings/test-email', [AdminController::class, 'testEmailNotification'])
+            ->middleware('admin.permission:settings.manage');
+        Route::get('/shipping', [AdminController::class, 'getShipping'])
+            ->middleware('admin.permission:settings.view');
+        Route::patch('/shipping', [AdminController::class, 'updateShipping'])
             ->middleware('admin.permission:settings.manage');
 
         // Roles, Permissions & Team Management

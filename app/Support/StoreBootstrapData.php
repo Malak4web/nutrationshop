@@ -75,6 +75,7 @@ final class StoreBootstrapData
                     'payment_instructions_en' => $settings['payment_instructions_en'] ?? '',
                     'admin_whatsapp_notify_number' => $settings['admin_whatsapp_notify_number'] ?? $settings['whatsapp'],
                 ],
+                'shipping' => ShippingConfig::storefrontPayload($settings),
                 'attributes' => ProductAttribute::query()->where('is_active', true)->orderBy('sort_order')->get()->toArray(),
                 'categories' => $categories->toArray(),
                 'products' => $products->toArray(),

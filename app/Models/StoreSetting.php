@@ -45,6 +45,8 @@ class StoreSetting extends Model
             'admin_whatsapp_api_key' => '',
             'admin_whatsapp_instance_id' => '',
             'admin_whatsapp_webhook_url' => '',
+            'admin_email_notify_enabled' => '1',
+            'admin_email_notify_recipients' => '',
             'ga4_measurement_id' => '',
             'gtm_container_id' => '',
         ];

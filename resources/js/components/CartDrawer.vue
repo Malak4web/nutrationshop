@@ -20,7 +20,6 @@ import {
     Wallet,
 } from 'lucide-vue-next';
 import { useStore } from '../store/useStore';
-import { egyptGovernorates } from '../i18n';
 
 const {
     state,
@@ -34,6 +33,8 @@ const {
     removeCoupon,
     cartSubtotal,
     afterDiscount,
+    activeGovernorates,
+    selectedGovernorateConfig,
     shippingFee,
     cartTotal,
     freeShakerUnlocked,
@@ -64,7 +65,7 @@ const form = ref({
     customer_name: '',
     customer_phone: '',
     customer_email: '',
-    governorate: 'Cairo',
+    governorate: state.selectedGovernorate || 'Cairo',
     city: '',
     address: '',
     notes: '',
@@ -72,6 +73,26 @@ const form = ref({
     payment_proof_image: '',
     payment_reference: '',
 });
+
+watch(
+    () => form.value.governorate,
+    (gov) => {
+        state.selectedGovernorate = gov;
+    },
+    { immediate: true }
+);
+
+watch(
+    activeGovernorates,
+    (list) => {
+        if (!list.length) return;
+        const exists = list.some((g) => g.name_en === form.value.governorate);
+        if (!exists) {
+            form.value.governorate = list[0].name_en;
+        }
+    },
+    { immediate: true }
+);
 
 const ar = computed(() => state.lang === 'ar');
 
@@ -93,18 +114,32 @@ const upsells = computed(() => {
 });
 
 const paymentMethods = computed(() => {
-    const list = [
-        { id: 'cod', label: ar.value ? 'الدفع عند الاستلام' : 'Cash on Delivery' },
+    const allowed = selectedGovernorateConfig.value?.effective_payment_methods || [
+        'cod',
+        'instapay',
+        'vodafone_cash',
+        'whatsapp',
     ];
-    if (state.store.instapay_enabled !== false) {
-        list.push({ id: 'instapay', label: ar.value ? 'إنستا باي (InstaPay)' : 'InstaPay Egypt' });
-    }
-    if (state.store.vodafone_cash_enabled !== false) {
-        list.push({ id: 'vodafone_cash', label: ar.value ? 'فودافون كاش' : 'Vodafone Cash' });
-    }
-    list.push({ id: 'whatsapp', label: ar.value ? 'تأكيد عبر واتساب' : 'Confirm via WhatsApp' });
-    return list;
+    const catalog = [
+        { id: 'cod', label: ar.value ? 'الدفع عند الاستلام' : 'Cash on Delivery', enabled: true },
+        { id: 'instapay', label: ar.value ? 'إنستا باي (InstaPay)' : 'InstaPay Egypt', enabled: state.store.instapay_enabled !== false },
+        { id: 'vodafone_cash', label: ar.value ? 'فودافون كاش' : 'Vodafone Cash', enabled: state.store.vodafone_cash_enabled !== false },
+        { id: 'whatsapp', label: ar.value ? 'تأكيد عبر واتساب' : 'Confirm via WhatsApp', enabled: true },
+    ];
+    const filtered = catalog.filter((m) => m.enabled && allowed.includes(m.id));
+    return filtered.length > 0 ? filtered : [catalog[0]];
 });
+
+watch(
+    paymentMethods,
+    (methods) => {
+        if (!methods.length) return;
+        if (!methods.some((m) => m.id === form.value.payment_method)) {
+            form.value.payment_method = methods[0].id;
+        }
+    },
+    { immediate: true }
+);
 
 const isTransferPayment = computed(() =>
     ['instapay', 'vodafone_cash'].includes(form.value.payment_method)
@@ -500,8 +535,8 @@ const submitOrder = async () => {
                                     v-model="form.governorate"
                                     class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#FE831C]"
                                 >
-                                    <option v-for="gov in egyptGovernorates" :key="gov.en" :value="gov.en">
-                                        {{ ar ? gov.ar : gov.en }}
+                                    <option v-for="gov in activeGovernorates" :key="gov.name_en" :value="gov.name_en">
+                                        {{ ar ? gov.name_ar : gov.name_en }} — {{ afterDiscount >= state.store.free_shipping_threshold ? t('free') : formatPrice(gov.effective_shipping_fee) }}
                                     </option>
                                 </select>
                             </div>
@@ -689,7 +724,12 @@ const submitOrder = async () => {
                                 <span dir="ltr" class="tabular-nums">-{{ formatPrice(state.couponDiscount) }}</span>
                             </div>
                             <div class="flex justify-between text-slate-500">
-                                <span>{{ t('shipping') }}</span>
+                                <span>
+                                    {{ t('shipping') }}
+                                    <span v-if="selectedGovernorateConfig" class="text-[11px] text-slate-400">
+                                        ({{ ar ? selectedGovernorateConfig.name_ar : selectedGovernorateConfig.name_en }})
+                                    </span>
+                                </span>
                                 <span class="font-bold" :class="shippingFee === 0 ? 'text-emerald-600' : 'text-[#0D0F13]'">
                                     {{ shippingFee === 0 ? t('free') : formatPrice(shippingFee) }}
                                 </span>

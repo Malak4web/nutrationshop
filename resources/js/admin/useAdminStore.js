@@ -31,6 +31,7 @@ const adminState = reactive({
     roles: [],
     activityLogs: [],
     settings: null,
+    shippingConfig: null,
 });
 
 export function useAdminStore() {
@@ -166,6 +167,7 @@ export function useAdminStore() {
             adminState.roles = data.roles || [];
             adminState.activityLogs = data.activity_logs || [];
             adminState.settings = data.settings || adminState.settings;
+            adminState.shippingConfig = data.shipping_config || adminState.shippingConfig;
             adminState.bootstrapped = true;
         } catch (err) {
             notify(err.message, 'error');
@@ -386,6 +388,43 @@ export function useAdminStore() {
                 notify(data.log || t('تم تجهيز رابط واتساب المباشر', 'Direct WhatsApp link ready'));
             }
             return data;
+        } catch (err) {
+            notify(err.message, 'error');
+            return null;
+        }
+    };
+
+    const testEmailAlert = async (recipients = '') => {
+        try {
+            const data = await apiFetch('/api/admin/settings/test-email', {
+                method: 'POST',
+                body: JSON.stringify({ recipients }),
+            });
+            if (data.sent) {
+                notify(t('تم إرسال إيميل الاختبار بنجاح!', 'Test email notification sent!'));
+            } else {
+                notify(data.log || t('تعذر إرسال إيميل الاختبار.', 'Could not send test email.'), 'error');
+            }
+            return data;
+        } catch (err) {
+            notify(err.message, 'error');
+            return null;
+        }
+    };
+
+    const saveShippingConfig = async (payload) => {
+        try {
+            const data = await apiFetch('/api/admin/shipping', {
+                method: 'PATCH',
+                body: JSON.stringify(payload),
+            });
+            adminState.shippingConfig = data.shipping_config;
+            if (data.settings) {
+                adminState.settings = data.settings;
+            }
+            notify(t('تم حفظ إعدادات الشحن والمحافظات بنجاح', 'Shipping zones & governorates saved'));
+            bootstrapStore(true);
+            return data.shipping_config;
         } catch (err) {
             notify(err.message, 'error');
             return null;
@@ -748,6 +787,8 @@ export function useAdminStore() {
         updateAttribute,
         deleteAttribute,
         testWhatsAppAlert,
+        testEmailAlert,
+        saveShippingConfig,
         fetchCustomerDetail,
         createCustomer,
         updateCustomer,
