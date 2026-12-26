@@ -44,6 +44,14 @@ const form = ref({
     admin_whatsapp_webhook_url: '',
     admin_email_notify_enabled: '1',
     admin_email_notify_recipients: '',
+    mail_driver: 'env',
+    mail_host: '',
+    mail_port: '465',
+    mail_encryption: 'ssl',
+    mail_username: '',
+    mail_password: '',
+    mail_from_address: '',
+    mail_from_name: 'NUTRITION SHOP',
     ga4_measurement_id: '',
     gtm_container_id: '',
 });
@@ -457,6 +465,116 @@ const submitPassword = async () => {
                     <p v-else class="text-[11px] text-slate-400">
                         {{ t('لم يتم إضافة أي بريد إلكتروني بعد. أضف الإيميلات التي تريد أن يصلها إشعار الطلب الجديد.', 'No recipient emails added yet. Add the email addresses that should receive new order alerts.') }}
                     </p>
+
+                    <!-- SMTP / Mail Server Configuration -->
+                    <div class="p-4 rounded-2xl bg-[#F6F7F9] border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-extrabold text-[#0D0F13]">
+                                {{ t('إعدادات خادم الإرسال (SMTP / البريد)', 'Outgoing Mail Server (SMTP / Sendmail)') }}
+                            </span>
+                            <select
+                                v-model="form.mail_driver"
+                                :disabled="!can('settings.manage')"
+                                class="h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold text-xs"
+                            >
+                                <option value="smtp">{{ t('SMTP مخصص (Hostinger / cPanel / Gmail — موصى به)', 'Custom SMTP (Hostinger / cPanel / Gmail — Recommended)') }}</option>
+                                <option value="sendmail">{{ t('Sendmail (إرسال مباشر من السيرفر)', 'Server Sendmail (Direct)') }}</option>
+                                <option value="env">{{ t('إعدادات السيرفر (.env)', 'Server .env Default') }}</option>
+                            </select>
+                        </div>
+
+                        <div v-if="form.mail_driver === 'smtp'" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('خادم SMTP (Host)', 'SMTP Host') }}</label>
+                                <input
+                                    v-model="form.mail_host"
+                                    :disabled="!can('settings.manage')"
+                                    dir="ltr"
+                                    placeholder="smtp.hostinger.com  or  smtp.gmail.com"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('المنفذ (Port)', 'SMTP Port') }}</label>
+                                <input
+                                    v-model="form.mail_port"
+                                    :disabled="!can('settings.manage')"
+                                    type="number"
+                                    dir="ltr"
+                                    placeholder="465"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold tabular-nums"
+                                />
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('التشفير (Encryption)', 'Encryption') }}</label>
+                                <select
+                                    v-model="form.mail_encryption"
+                                    :disabled="!can('settings.manage')"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                >
+                                    <option value="ssl">SSL (Port 465)</option>
+                                    <option value="tls">TLS / STARTTLS (Port 587)</option>
+                                    <option value="none">{{ t('بدون تشفير', 'None') }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('اسم المستخدم / الإيميل (Username)', 'SMTP Username / Email') }}</label>
+                                <input
+                                    v-model="form.mail_username"
+                                    :disabled="!can('settings.manage')"
+                                    dir="ltr"
+                                    placeholder="orders@nutritionshop4me.com"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('كلمة مرور البريد / App Password', 'SMTP Password / App Password') }}</label>
+                                <input
+                                    v-model="form.mail_password"
+                                    :disabled="!can('settings.manage')"
+                                    type="password"
+                                    dir="ltr"
+                                    placeholder="••••••••••••"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white"
+                                />
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('إيميل المُرسل (From Address)', 'From Email Address') }}</label>
+                                <input
+                                    v-model="form.mail_from_address"
+                                    :disabled="!can('settings.manage')"
+                                    dir="ltr"
+                                    placeholder="orders@nutritionshop4me.com"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                            <p class="sm:col-span-2 lg:col-span-3 text-[11px] text-slate-500 leading-relaxed">
+                                {{ t('💡 لـ Hostinger: الخادم smtp.hostinger.com والمنفذ 465 (SSL). لـ Gmail: الخادم smtp.gmail.com والمنفذ 465 (SSL) مع استخدام App Password من إعدادات أمان جوجل.', '💡 Hostinger: smtp.hostinger.com port 465 (SSL). Gmail: smtp.gmail.com port 465 (SSL) with a Google App Password.') }}
+                            </p>
+                        </div>
+
+                        <div v-else-if="form.mail_driver === 'sendmail'" class="grid sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('إيميل المُرسل (From Address)', 'From Email Address') }}</label>
+                                <input
+                                    v-model="form.mail_from_address"
+                                    :disabled="!can('settings.manage')"
+                                    dir="ltr"
+                                    placeholder="orders@nutritionshop4me.com"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">{{ t('اسم المُرسل (From Name)', 'From Name') }}</label>
+                                <input
+                                    v-model="form.mail_from_name"
+                                    :disabled="!can('settings.manage')"
+                                    placeholder="NUTRITION SHOP"
+                                    class="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white font-bold"
+                                />
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div v-if="can('settings.manage')" class="flex flex-wrap items-center gap-3 pt-1">
